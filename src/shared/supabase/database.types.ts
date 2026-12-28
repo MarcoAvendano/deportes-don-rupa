@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "profiles": {
+            "customers": {
+                  Row: {
+                    "address": string,"created_at": string,"email": string | null,"full_name": string,"id": string,"identification": string,"phone": string | null,"search_text": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"created_at"?: string,"email"?: string | null,"full_name": string,"id"?: string,"identification": string,"phone"?: string | null,"search_text"?: never,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"identification"?: string,"phone"?: string | null,"search_text"?: never,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"must_change_password": boolean,"role": Database["public"]['Enums']["app_role"],"updated_at": string
                   }
