@@ -32,8 +32,8 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 ## Tasks
 - [x] T1 Foundation: Supabase local, shadcn, shared layer, test runners, module boundaries (S1-S3) — inline — c713788; unit 16/16, build ok; assessed medium, review not due (under_budget)
 - [x] T2 Auth: schema, login, roles, bootstrap, user management (S4) — inline — RED: pgTAP without migration; GREEN: pgTAP 17/17, e2e 7/7 — 38f382e + hardening commit
-- [ ] T3 Customers (S5) — inline
-- [ ] T4 Products: options, variants, images, default SVG (S6, S7) — inline
+- [x] T3 Customers (S5) — worker (context backstop) — 88ced90; pgTAP 46, unit 49, e2e 9
+- [ ] T4 Products: options, variants, images, default SVG (S6, S7) — worker
 - [ ] T5 Inventory: stock, adjustments, movement history (S12) — inline
 - [ ] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — inline
 - [ ] T7 Voids and partial returns (S11) — inline
@@ -59,3 +59,5 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - Environment policy blocks agent access to dotenv files: the variables are documented in README and the user creates the file. Agent checks export the values from `supabase status` in the shell.
 - Next 16 convention: session reads sit in a `<Suspense>` inside each page (not in the shared layout), otherwise sibling navigations block.
 - T2 native review (`review-cf838476daac0c17`, lenses risk + reliability): approved, 8 advisory findings. Fixed: R3-001 (e2e for edit and reset), R3-002 (clear message), R3-003, R3-004, R3-005, R3-006, R3-007. R1-001 (sign-in rate limit shared by the server IP) goes to T8.
+- T3: first worker run stalled on a Supabase CLI command with stdin open; relaunched with `</dev/null` and timeouts. All later CLI calls do the same.
+- T4/T5 seam: `save_product` removes variants through `private.remove_variant(uuid)` (delete, or archive when a foreign key still references it). T5 replaces that function to also reject variants with stock or reservations.
