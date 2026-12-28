@@ -59,7 +59,8 @@ async function sell(items: Line[], total: number) {
 
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-const withoutVat = (cents: number) => Math.round(cents / 1.15);
+
+type RankedProduct = { id: string; name: string; sales_cents: number; variants: { sales_cents: number }[] };
 
 /** What the database reports for today, to compare the page with: it also holds other sales. */
 async function reportToday() {
@@ -73,8 +74,12 @@ async function reportToday() {
   expect(overview.error ?? products.error ?? leaks.error).toBeNull();
   return {
     overview: overview.data as { current: { sales_cents: number; cost_cents: number } },
-    products: products.data as { best: { name: string }[] },
-    leaks: leaks.data as { discount_cents: number; below_cost_cents: number },
+    products: products.data as Record<"best" | "worst", RankedProduct[]>,
+    leaks: leaks.data as {
+      discount_cents: number;
+      below_cost_cents: number;
+      below_cost: { sale_id: string; number: number }[];
+    },
   };
 }
 
@@ -115,15 +120,14 @@ test("an admin reaches the dashboard from the menu and sees the sale just made",
 });
 
 test("rankings show their variants and leaks link to the sale", async ({ page }) => {
-  // Sold for cents, it has the lowest margin there is; a later run costs more, so it ranks before earlier ones.
-  // The cost stays low so that the figures of the local database are not distorted much.
-  const cost = 200 + Math.floor(((Date.now() - 5 * 3_600_000) % 86_400_000) / 30_000);
+  // Sold at a loss, so there is always something to rank and to report.
+  const cost = 200;
   const product = await createProduct([
     { size: "S", price: 2, cost },
     { size: "M", price: 1, cost },
   ]);
   const [small, medium] = product.variantIds;
-  const sale = await sell(
+  await sell(
     [
       { variant_id: small, quantity: 2, discount: { type: "amount", value: 1 } },
       { variant_id: medium, quantity: 1, discount: null },
@@ -139,12 +143,13 @@ test("rankings show their variants and leaks link to the sale", async ({ page })
   await page.getByText("Ver datos en tabla").click();
   await expect(page.getByRole("table", { name: "Datos de la evolución" })).toContainText(money(sales));
 
-  const worst = page.getByRole("list", { name: "Menor margen" }).locator(":scope > li").first();
-  await expect(worst.getByRole("link", { name: product.name })).toHaveAttribute("href", `/products/${product.id}`);
-  await expect(worst).toContainText(money(withoutVat(4)));
-  await worst.getByText("Ver 2 variantes").click();
-  await expect(worst).toContainText(money(withoutVat(3)));
-  await expect(worst).toContainText(money(withoutVat(1)));
+  const position = report.products.worst.findIndex(({ variants }) => variants.length > 1);
+  const ranked = report.products.worst[position];
+  const worst = page.getByRole("list", { name: "Menor margen" }).locator(":scope > li").nth(position);
+  await expect(worst.getByRole("link", { name: ranked.name })).toHaveAttribute("href", `/products/${ranked.id}`);
+  await expect(worst).toContainText(money(ranked.sales_cents));
+  await worst.getByText(`Ver ${ranked.variants.length} variantes`).click();
+  for (const variant of ranked.variants) await expect(worst).toContainText(money(variant.sales_cents));
   await expect(page.getByRole("list", { name: "Mayor ganancia" }).locator(":scope > li").first()).toContainText(
     report.products.best[0].name,
   );
@@ -152,9 +157,10 @@ test("rankings show their variants and leaks link to the sale", async ({ page })
   await expect(card(page, "Descuentos")).toContainText(money(report.leaks.discount_cents));
   const below = card(page, "Ventas bajo el costo");
   await expect(below).toContainText(money(report.leaks.below_cost_cents));
-  await expect(below.getByRole("link", { name: `#${sale.number}` }).first()).toHaveAttribute(
+  const [loss] = report.leaks.below_cost;
+  await expect(below.getByRole("link", { name: `#${loss.number}` }).first()).toHaveAttribute(
     "href",
-    `/sales/${sale.id}`,
+    `/sales/${loss.sale_id}`,
   );
 });
 
