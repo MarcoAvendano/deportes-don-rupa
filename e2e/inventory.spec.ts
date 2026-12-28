@@ -149,6 +149,27 @@ test("retrying an adjustment after a lost response applies it once", async ({ pa
   expect(await movementsOf(item.variantId)).toEqual([4, 4]);
 });
 
+test("changing an adjustment after a lost response is not taken for the first one", async ({ page }) => {
+  const item = await seedVariant("EDT");
+  await loginAs(page, "admin");
+  await findStock(page, item.sku);
+
+  let lost = false;
+  await page.route("**/inventory**", async (route) => {
+    if (lost || !route.request().headers()["next-action"]) return route.fallback();
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+  const dialog = await adjust(page, item.sku, "Entrada", "4", "Compra");
+  await dialog.getByRole("button", { name: "Guardar ajuste" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No hubo respuesta");
+  await dialog.getByLabel("Cantidad que entra").fill("6");
+  await dialog.getByRole("button", { name: "Guardar ajuste" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("El ajuste anterior sí se guardó: quedaron 4 unidades");
+  expect(await movementsOf(item.variantId)).toEqual([4]);
+});
+
 test("a seller cannot open the inventory", async ({ page }) => {
   await loginAs(page, "seller");
   await expect(page.getByRole("link", { name: "Inventario", ...exact })).toHaveCount(0);

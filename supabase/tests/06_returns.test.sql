@@ -326,6 +326,15 @@ select is(tests.adjust(100, 'R-B', 'increase', 5), 25, 'a repeat returns the ori
 select is(tests.level('R-B') || ' ' || tests.moves('R-B'), '23/1 5', 'without a new movement');
 select is(tests.adjust(102, 'R-B', 'count', 30), 30, 'a count');
 select is(tests.adjust(102, 'R-B', 'count', 30), 30, 'repeated, is not "no change"');
+select throws_ok($$select tests.adjust(100, 'R-B', 'increase', 6)$$, 'P0001', 'request_already_applied',
+  'the same id with another quantity');
+select throws_ok($$select tests.adjust(100, 'R-B', 'decrease', 5)$$, 'P0001', 'request_already_applied',
+  'the same id with another mode');
+select throws_ok($$select tests.adjust(102, 'R-B', 'count', 31)$$, 'P0001', 'request_already_applied',
+  'the same id with another count');
+select throws_ok($$select public.adjust_stock(tests.vid('R-B'), 'increase', 5, 'Otro', tests.rid(100))$$, 'P0001',
+  'request_already_applied', 'the same id with another reason');
+select is(tests.level('R-B') || ' ' || tests.moves('R-B'), '30/1 6', 'none of them changes the stock');
 select throws_ok($$select tests.adjust(100, 'R-A', 'increase', 5)$$, 'P0001', 'invalid_adjustment',
   'the same id with another variant');
 select throws_ok($$select public.adjust_stock(tests.vid('R-A'), 'increase', 1, 'x', null)$$, 'P0001',

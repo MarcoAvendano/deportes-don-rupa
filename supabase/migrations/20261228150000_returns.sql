@@ -320,6 +320,14 @@ begin
     if v_previous.variant_id <> p_variant_id or v_previous.created_by <> v_user_id then
       raise exception 'invalid_adjustment' using detail = 'request_id';
     end if;
+    -- Only an identical request is a retry; a changed one must not pass for applied.
+    if v_previous.reason <> v_reason or (case p_mode
+      when 'increase' then v_previous.quantity <> p_quantity
+      when 'decrease' then v_previous.quantity <> -p_quantity
+      else v_previous.on_hand_after <> p_quantity
+    end) then
+      raise exception 'request_already_applied' using detail = v_previous.on_hand_after::text;
+    end if;
     return v_previous.on_hand_after;
   end if;
 

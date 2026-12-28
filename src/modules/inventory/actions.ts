@@ -23,6 +23,12 @@ export async function adjustStock(formData: FormData): Promise<ActionResult<{ on
     p_reason: reason,
     p_request_id: request_id,
   });
+  if (error?.message === "request_already_applied") {
+    revalidatePath("/", "layout");
+    return failure(
+      `El ajuste anterior sí se guardó: quedaron ${error.details} unidades. Tus cambios no se aplicaron; cierra esta ventana y haz otro ajuste si hace falta.`,
+    );
+  }
   if (error) {
     const known = adjustFailure(error.message, error.details);
     if (!known) {
