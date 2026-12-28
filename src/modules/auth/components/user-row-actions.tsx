@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionForm, SubmitButton, TextField } from "@/shared/components/action-form";
+import { ActionForm, PasswordField, SubmitButton, TextField } from "@/shared/components/action-form";
 import { SelectField } from "@/shared/components/select-field";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -58,11 +58,10 @@ export function UserRowActions({ user, isCurrentUser }: { user: SystemUser; isCu
           {dialog === "password" && (
             <ActionForm action={resetPassword} successMessage="Contraseña restablecida" onSuccess={close} className="grid gap-4">
               <input type="hidden" name="id" value={user.id} />
-              <TextField
+              <PasswordField
                 name="password"
                 label="Contraseña temporal"
                 description="Deberá cambiarla al ingresar; hasta entonces no podrá ver datos."
-                type="password"
                 autoComplete="new-password"
                 required
               />

@@ -2,7 +2,7 @@
 
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
-import { ActionForm, SubmitButton, TextField } from "@/shared/components/action-form";
+import { ActionForm, PasswordField, SubmitButton, TextField } from "@/shared/components/action-form";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { createUser } from "../actions";
@@ -27,11 +27,10 @@ export function CreateUserDialog() {
           <TextField name="full_name" label="Nombre" required autoComplete="off" />
           <TextField name="email" label="Correo" type="email" required autoComplete="off" />
           <RoleField />
-          <TextField
+          <PasswordField
             name="password"
             label="Contraseña temporal"
             description={`Al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
-            type="password"
             autoComplete="new-password"
             required
           />

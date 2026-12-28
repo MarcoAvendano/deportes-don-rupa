@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/fie
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { NumberInput } from "./number-input";
+import { PasswordInput } from "./password-input";
 
 type FormState = { pending: boolean; fieldErrors: Record<string, string> };
 
@@ -126,6 +127,20 @@ type NumberFieldProps = Omit<ComponentProps<typeof NumberInput>, "name"> &
 export function NumberField({ label, description, hideOptional, error, ...props }: NumberFieldProps) {
   const frame = { id: props.id, name: props.name, required: props.required, label, description, hideOptional, error };
   return <FieldFrame {...frame}>{(control) => <NumberInput {...props} {...control} />}</FieldFrame>;
+}
+
+type PasswordFieldProps = Omit<ComponentProps<typeof PasswordInput>, "name" | "concealed"> &
+  Pick<TextFieldProps, "name" | "label" | "description" | "error">;
+
+/** Like `TextField`, with a button to see what is being typed. */
+export function PasswordField({ label, description, error, ...props }: PasswordFieldProps) {
+  const { pending } = use(FormContext);
+  const frame = { id: props.id, name: props.name, required: props.required, label, description, error };
+  return (
+    <FieldFrame {...frame}>
+      {(control) => <PasswordInput {...props} {...control} concealed={pending} />}
+    </FieldFrame>
+  );
 }
 
 export function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {

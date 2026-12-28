@@ -132,3 +132,47 @@ test("the users list is paginated", async ({ page }) => {
   await expect(page.getByRole("row")).toHaveCount(6);
   expect(await page.getByRole("row").nth(1).textContent()).not.toBe(first);
 });
+
+test("the password can be shown and hidden while typing it", async ({ page }) => {
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  const password = page.getByLabel("Contraseña", { exact: true });
+  await password.fill("mi-clave-secreta");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("mi-clave-secreta");
+  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+
+  // The button never sends the form; and while it is sent, the password is hidden again.
+  let requests = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/login", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    requests += 1;
+    await held;
+    await route.fallback();
+  });
+  await page.getByLabel("Correo").fill("nobody@donrupa.test");
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await page.waitForTimeout(300);
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect.poll(() => requests).toBe(1);
+  await expect(password).toHaveAttribute("type", "password");
+  release();
+  await expect(page.getByText("Correo o contraseña incorrectos.")).toBeVisible();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.unroute("**/login");
+
+  const seller = await createTestUser("seller");
+  await loginAs(page, "admin");
+  await openUserPage(page, seller.email);
+  await page.getByRole("row", { name: seller.email }).getByRole("button", { name: "Restablecer contraseña" }).click();
+  const temporary = page.getByLabel("Contraseña temporal");
+  await temporary.fill("otra-temporal-1");
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(temporary).toHaveAttribute("type", "text");
+});
