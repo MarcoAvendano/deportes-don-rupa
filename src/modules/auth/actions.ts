@@ -15,6 +15,7 @@ import {
 } from "./schemas";
 
 const GENERIC_ERROR = "No se pudo completar la operación. Inténtalo de nuevo.";
+const TOO_MANY_ATTEMPTS = "Demasiados intentos. Espera unos minutos.";
 
 export async function login(formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
@@ -23,18 +24,23 @@ export async function login(formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
-    if (error.status === 429) return failure("Demasiados intentos. Espera unos minutos.");
+    if (error.status === 429) return failure(TOO_MANY_ATTEMPTS);
     if (error.code !== "invalid_credentials") console.error("login failed", error.code);
     return failure("Correo o contraseña incorrectos.");
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("is_active")
     .eq("id", data.user.id)
     .maybeSingle();
+  if (profileError) {
+    console.error("login profile read failed", profileError.code);
+    await supabase.auth.signOut({ scope: "local" });
+    return failure(GENERIC_ERROR);
+  }
   if (!profile?.is_active) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     // Same message as a wrong password: do not reveal which accounts exist.
     return failure("Correo o contraseña incorrectos.");
   }
@@ -59,7 +65,12 @@ export async function changePassword(formData: FormData): Promise<ActionResult> 
     email: session.email,
     password: parsed.data.current_password,
   });
-  if (signInError) return failure("La contraseña actual no es correcta.");
+  if (signInError) {
+    if (signInError.code === "invalid_credentials") return failure("La contraseña actual no es correcta.");
+    if (signInError.status === 429) return failure(TOO_MANY_ATTEMPTS);
+    console.error("changePassword sign-in failed", signInError.code);
+    return failure(GENERIC_ERROR);
+  }
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
@@ -73,7 +84,8 @@ export async function changePassword(formData: FormData): Promise<ActionResult> 
     .eq("id", session.id);
   if (profileError) {
     console.error("changePassword profile update failed", profileError.code);
-    return failure(GENERIC_ERROR);
+    // The password did change, so a plain retry would reject the old one.
+    return failure("Tu contraseña cambió, pero falta activar el acceso. Pide al administrador que la restablezca.");
   }
   redirect("/pos");
 }

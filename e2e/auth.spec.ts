@@ -52,3 +52,37 @@ test("deactivating a user ends their access at once", async ({ page }) => {
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("an administrator edits a user and resets the password", async ({ page, browser }) => {
+  const seller = await createTestUser("seller");
+  await loginAs(page, "admin");
+  await page.goto("/users");
+  const row = page.getByRole("row", { name: seller.email });
+
+  await row.getByRole("button", { name: "Editar" }).click();
+  await page.getByLabel("Nombre").fill("Nombre Editado");
+  await page.getByLabel("Rol").click();
+  await page.getByRole("option", { name: "Administrador" }).click();
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(row.getByRole("cell", { name: "Nombre Editado" })).toBeVisible();
+  await expect(row.getByRole("cell", { name: "Administrador" })).toBeVisible();
+
+  await row.getByRole("button", { name: "Restablecer contraseña" }).click();
+  await page.getByLabel("Contraseña temporal").fill("temporary-pass-2");
+  await page.getByRole("button", { name: "Restablecer", exact: true }).click();
+  await expect(row.getByText("Contraseña temporal")).toBeVisible();
+
+  const userPage = await (await browser.newContext()).newPage();
+  await login(userPage, seller.email, "temporary-pass-2");
+  await expect(userPage).toHaveURL(/\/change-password$/);
+});
+
+test("administrators cannot lock themselves out", async ({ page }) => {
+  const admin = await loginAs(page, "admin");
+  await page.goto("/users");
+  const row = page.getByRole("row", { name: admin.email });
+  await expect(row.getByRole("button", { name: "Restablecer contraseña" })).toBeHidden();
+  await row.getByRole("button", { name: "Editar" }).click();
+  await expect(page.getByLabel("Nombre")).toBeVisible();
+  await expect(page.getByLabel("Rol")).toBeHidden();
+});

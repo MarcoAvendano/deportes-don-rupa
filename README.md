@@ -7,7 +7,7 @@ Next.js 16 · Supabase (Postgres, Auth, Storage) · shadcn/ui · Tailwind CSS 4
 
 ## Run it locally
 
-Requirements: Node 22, pnpm 11 and Docker running.
+Requirements: Node 22.18 or later, pnpm 11 and Docker running.
 
 ```bash
 pnpm install
