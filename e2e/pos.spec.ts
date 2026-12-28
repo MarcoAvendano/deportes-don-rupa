@@ -361,6 +361,49 @@ test("changing the cart after a lost response never passes for the sale already 
   expect(await levelOf(item.variantId)).toEqual({ on_hand: 3, reserved: 0 });
 });
 
+test("the retry still works when the lost sale took the last units", async ({ page }) => {
+  const item = await seedStock(admin, "LAS", 100, 1);
+  await loginAs(page, "seller");
+  await addProduct(page, item.sku);
+  let lost = false;
+  await page.route("**/pos", async (route) => {
+    if (lost || !route.request().headers()["next-action"] || !route.request().postData()?.includes("received_cents")) {
+      return route.fallback();
+    }
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+  await payExactCash(page);
+  await expect(page.getByRole("dialog", { name: "Cobrar" }).getByRole("alert")).toContainText("No hubo respuesta");
+  await page.keyboard.press("Escape");
+  // Coming back refreshes the stock, now at zero.
+  await page.getByRole("link", { name: "Ventas", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ventas", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Punto de venta" }).click();
+  await expect(cart(page)).toContainText("Ya no quedan unidades");
+  await payExactCash(page);
+  expect(await soldNumber(page)).toBe((await saleOf(item.variantId)).number);
+});
+
+test("nothing can be added while a draft is being saved", async ({ page }) => {
+  const item = await seedStock(admin, "SLW", 100, 5);
+  await loginAs(page, "seller");
+  await addProduct(page, item.sku);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/pos", async (route) => {
+    if (route.request().postData()?.includes("customer_id")) await held;
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Guardar borrador" }).click();
+  await expect(page.locator("[inert]").getByLabel(`Cantidad de ${item.name}`)).toBeVisible();
+  release();
+  await expect(page.getByText("Borrador guardado.")).toBeVisible();
+  const { data } = await db.from("sale_items").select("quantity").eq("variant_id", item.variantId).single();
+  expect(data).toEqual({ quantity: 1 });
+});
+
 test("the point of sale works on a phone", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

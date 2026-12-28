@@ -56,17 +56,18 @@ The `BOOTSTRAP_ADMIN_*` variables do not belong in Vercel.
 
 ## 3. First administrator
 
-Run it once from your computer, with the variables of the cloud project set only for this command so they do not replace your local ones:
+Run it once from your computer. `read -rs` asks for both secrets without showing them or leaving them in the shell history, and the parentheses drop the variables at the end, so your local ones are not replaced:
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co \
-SUPABASE_SECRET_KEY=<secret key> \
-BOOTSTRAP_ADMIN_EMAIL=<email> \
-BOOTSTRAP_ADMIN_PASSWORD=<temporary password> \
-pnpm bootstrap
+(
+  printf 'Secret key: '; read -rs SUPABASE_SECRET_KEY; echo
+  printf 'Temporary password: '; read -rs BOOTSTRAP_ADMIN_PASSWORD; echo
+  export SUPABASE_SECRET_KEY BOOTSTRAP_ADMIN_PASSWORD
+  export NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+  export BOOTSTRAP_ADMIN_EMAIL=<email>
+  pnpm bootstrap
+)
 ```
-
-A leading space keeps the command out of the shell history in most configurations.
 
 ## 4. Check it
 

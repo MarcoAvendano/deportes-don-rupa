@@ -60,6 +60,8 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
   const [problem, setProblem] = useState<string | null>(null);
   /** The cart was sold in a try whose answer got lost, and has changed since. */
   const [alreadySold, setAlreadySold] = useState(false);
+  /** The last try got no answer: only repeating it tells whether it was sold. */
+  const [unanswered, setUnanswered] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [catalogVersion, setCatalogVersion] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -76,6 +78,7 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
     setCompleted(null);
     setProblem(null);
     setAlreadySold(false);
+    setUnanswered(false);
     setPaymentError(null);
     setPaying(false);
   }
@@ -133,7 +136,8 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
     totals.valid &&
     !orderDiscount.invalid &&
     !parsed.some((discount) => discount.invalid) &&
-    !cart.lines.some(lineProblem);
+    // The lost sale itself may have taken the units; the database has the last word.
+    (unanswered || !cart.lines.some(lineProblem));
   const units = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   const discounts = totals.lineDiscountCents + totals.orderDiscountCents;
 
@@ -216,8 +220,10 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
     startTransition(async () => {
       try {
         await run(saleId);
+        setUnanswered(false);
       } catch (error) {
         unstable_rethrow(error);
+        setUnanswered(true);
         setPaymentError(NO_ANSWER);
         setProblem(NO_ANSWER);
       }
@@ -290,7 +296,11 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
   return (
     <>
       {/* A column on small screens, so the totals can stick to the bottom of the whole page. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(21rem,25rem)] lg:items-start">
+      <div
+        // What changed while the request is on its way would be lost or left uncharged.
+        inert={pending}
+        className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(21rem,25rem)] lg:items-start"
+      >
         {/* The title sits beside the cart, which then fits the window from the start. */}
         <div className="min-w-0">
           {header}
@@ -322,7 +332,7 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
             </div>
           )}
           <ProductSearch
-            saleId={draftId && cart.saleId === draftId ? draftId : null}
+            saleId={cart.saleId}
             version={catalogVersion}
             onAdd={add}
           />

@@ -147,6 +147,31 @@ test("a seller has no actions on a confirmed sale", async ({ page }) => {
   }
 });
 
+test("changing a return after a lost response is not taken for the first one", async ({ page }) => {
+  const sale = await sell("LSE");
+  await loginAs(page, "admin");
+  await page.goto(`/sales/${sale.id}`);
+  await page.waitForLoadState("networkidle");
+
+  let lost = false;
+  await page.route(`**/sales/${sale.id}`, async (route) => {
+    if (lost || !route.request().headers()["next-action"]) return route.fallback();
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+  const dialog = await openReturn(page);
+  const units = dialog.getByRole("textbox", { name: /^Unidades a devolver/ });
+  await units.fill("1");
+  await dialog.getByLabel("Motivo").fill("Defecto");
+  await dialog.getByRole("button", { name: "Registrar devolución" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No hubo respuesta");
+  await units.fill("2");
+  await dialog.getByRole("button", { name: "Registrar devolución" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("La devolución anterior sí se registró");
+  expect(await returnsOf(sale.id)).toHaveLength(1);
+});
+
 test("retrying a return after a lost response applies it once", async ({ page }) => {
   const sale = await sell("LST");
   await loginAs(page, "admin");

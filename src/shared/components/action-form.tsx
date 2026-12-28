@@ -40,6 +40,7 @@ export function ActionForm<T>({ action, onSuccess, successMessage, children, ...
         result = await action(formData);
       } catch (thrown) {
         unstable_rethrow(thrown);
+        console.error(thrown);
         // The form stays as it is, to try again.
         result = { ok: false, error: "No hubo respuesta del servidor. Inténtalo de nuevo." };
       }

@@ -116,7 +116,8 @@ end $$;
 
 -- Locks the sale. Returns the stored result when this request was already applied.
 create function private.begin_return(
-  p_return_id uuid, p_sale_id uuid, p_kind public.return_kind, p_user_id uuid
+  p_return_id uuid, p_sale_id uuid, p_kind public.return_kind, p_items jsonb,
+  p_reason text, p_refund_method public.payment_method, p_user_id uuid
 ) returns jsonb language plpgsql set search_path = '' as $$
 declare
   v_status public.sale_status;
@@ -135,6 +136,17 @@ begin
   if found then
     if v_return.sale_id <> p_sale_id or v_return.kind <> p_kind or v_return.created_by <> p_user_id then
       raise exception 'invalid_payload' using detail = 'id';
+    end if;
+    -- Only an identical request is a retry; a changed one must not pass for applied.
+    if v_return.reason is distinct from btrim(p_reason, E' \t\r\n')
+       or v_return.refund_method is distinct from p_refund_method
+       or (p_kind = 'return' and (
+         select jsonb_object_agg(sale_item_id, quantity) from public.sale_return_items where return_id = p_return_id
+       ) is distinct from (
+         select jsonb_object_agg(coalesce(item ->> 'sale_item_id', ''), item -> 'quantity')
+         from jsonb_array_elements(private.payload_array(p_items, 'items', 200)) as item
+       )) then
+      raise exception 'request_already_applied' using detail = v_return.refund_cents::text;
     end if;
     return jsonb_build_object('id', v_return.id, 'refund_cents', v_return.refund_cents);
   end if;
@@ -221,7 +233,8 @@ declare
   v_line public.sale_items;
   v_quantities jsonb := '{}';
 begin
-  v_result := private.begin_return(p_return_id, p_sale_id, 'return', v_user_id);
+  v_result := private.begin_return(
+    p_return_id, p_sale_id, 'return', items, p_reason, p_refund_method, v_user_id);
   if v_result is not null then
     return v_result;
   end if;
@@ -265,7 +278,8 @@ declare
   v_result jsonb;
   v_quantities jsonb;
 begin
-  v_result := private.begin_return(p_return_id, p_sale_id, 'void', v_user_id);
+  v_result := private.begin_return(
+    p_return_id, p_sale_id, 'void', null, p_reason, p_refund_method, v_user_id);
   if v_result is not null then
     return v_result;
   end if;

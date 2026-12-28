@@ -205,8 +205,16 @@ select results_eq($$select type::text, quantity, on_hand_after, reason, sale_id,
   'one return movement with the reason');
 
 -- The same id again is the same return.
-select is(tests.give_back(10, 1, array[tests.back(1, 'R-A', 1)]),
+select is(tests.give_back(10, 1, array[tests.back(1, 'R-A', 1)], 'Cambio de talla', 'transfer'),
   jsonb_build_object('id', tests.rid(10), 'refund_cents', 975), 'a repeated id returns the stored result');
+select tests.rejected($$select tests.give_back(10, 1, array[tests.back(1, 'R-A', 2)], 'Cambio de talla', 'transfer')$$, 'request_already_applied',
+  'the same id with other units');
+select tests.rejected($$select tests.give_back(10, 1, array[tests.back(1, 'R-A', 1), tests.back(1, 'R-B', 1)], 'Cambio de talla', 'transfer')$$,
+  'request_already_applied', 'the same id with another line');
+select tests.rejected($$select tests.give_back(10, 1, array[tests.back(1, 'R-A', 1)], 'Otro motivo', 'transfer')$$,
+  'request_already_applied', 'the same id with another reason');
+select tests.rejected($$select tests.give_back(10, 1, array[tests.back(1, 'R-A', 1)], 'Cambio de talla', 'cash')$$,
+  'request_already_applied', 'the same id with another method');
 select is(tests.lines(1), '1/3:975 0/2:0', 'without applying it again');
 select is(tests.level('R-A'), '16/0', 'nor moving stock');
 select tests.rejected($$select tests.give_back(10, 5, array[tests.back(5, 'R-A', 1)])$$, 'invalid_payload',
@@ -246,11 +254,14 @@ select results_eq($$select type::text, quantity, reason from public.inventory_mo
 select results_eq($$select kind::text, refund_cents from public.sale_returns where id = tests.rid(30)$$,
   $$values ('void', 2925::bigint)$$, 'the void is stored with the returns');
 select isnt((select voided_at from public.sales where id = tests.sid(1)), null, 'with its date');
-select is(tests.void(30, 1) ->> 'refund_cents', '2925', 'a repeated void returns the stored result');
+select is(tests.void(30, 1, 'Venta equivocada', 'cash') ->> 'refund_cents', '2925',
+  'a repeated void returns the stored result');
+select tests.rejected($$select tests.void(30, 1, 'Otro motivo', 'cash')$$, 'request_already_applied',
+  'the same id with another reason is not a repeat');
 select tests.rejected($$select tests.void(31, 1)$$, 'sale_not_confirmed', 'a voided sale cannot be voided again');
 select tests.rejected($$select tests.give_back(31, 1, array[tests.back(1, 'R-A', 1)])$$, 'sale_not_confirmed',
   'nor returned');
-select is(tests.give_back(10, 1, array[tests.back(1, 'R-A', 1)]) ->> 'refund_cents', '975',
+select is(tests.give_back(10, 1, array[tests.back(1, 'R-A', 1)], 'Cambio de talla', 'transfer') ->> 'refund_cents', '975',
   'an earlier return still answers its retry');
 
 -- Free sales and archived variants --------------------------------------------
