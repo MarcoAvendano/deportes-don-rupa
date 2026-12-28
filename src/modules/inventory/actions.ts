@@ -13,7 +13,7 @@ export async function adjustStock(formData: FormData): Promise<ActionResult<{ on
   await requireAdmin();
   const parsed = adjustStockSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalidInput(parsed.error);
-  const { variant_id, mode, quantity, reason } = parsed.data;
+  const { variant_id, request_id, mode, quantity, reason } = parsed.data;
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("adjust_stock", {
@@ -21,6 +21,7 @@ export async function adjustStock(formData: FormData): Promise<ActionResult<{ on
     p_mode: mode,
     p_quantity: quantity,
     p_reason: reason,
+    p_request_id: request_id,
   });
   if (error) {
     const known = adjustFailure(error.message, error.details);

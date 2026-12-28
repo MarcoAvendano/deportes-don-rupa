@@ -16,6 +16,8 @@ function quantityProblem(mode: AdjustMode, quantity: number): string | null {
 export const adjustStockSchema = z
   .object({
     variant_id: z.uuid(),
+    /** One per opened dialog, so a retry cannot adjust twice. */
+    request_id: z.uuid(),
     mode: z.enum(["increase", "decrease", "count"]),
     quantity: z.string().trim().regex(WHOLE_NUMBER, "Ingresa un número entero.").transform(Number),
     reason: z

@@ -26,7 +26,9 @@ create function tests.variant_id(p_sku text) returns uuid
 language sql security definer as $$ select id from public.product_variants where sku = p_sku $$;
 
 create function tests.adjust(p_sku text, p_mode text, p_quantity int, p_reason text default 'Motivo') returns int
-language sql as $$ select public.adjust_stock(tests.variant_id(p_sku), p_mode, p_quantity, p_reason) $$;
+language sql as $$
+  select public.adjust_stock(tests.variant_id(p_sku), p_mode, p_quantity, p_reason, gen_random_uuid())
+$$;
 
 create function tests.level(p_sku text) returns text language sql security definer as $$
   select on_hand || '/' || reserved from public.inventory_levels where variant_id = tests.variant_id(p_sku)
@@ -68,7 +70,7 @@ set local role anon;
 select throws_ok('select * from public.inventory_levels', '42501', null, 'anonymous cannot read levels');
 select throws_ok('select * from public.inventory_movements', '42501', null, 'anonymous cannot read movements');
 select throws_ok('select * from public.variant_catalog', '42501', null, 'anonymous cannot read the catalog');
-select throws_ok($$select public.adjust_stock(gen_random_uuid(), 'increase', 1, 'x')$$, '42501', null,
+select throws_ok($$select public.adjust_stock(gen_random_uuid(), 'increase', 1, 'x', gen_random_uuid())$$, '42501', null,
   'anonymous cannot adjust');
 reset role;
 
@@ -118,7 +120,7 @@ select throws_ok($$select tests.adjust('I-1', 'increase', 1, E' \n ')$$, 'P0001'
 select throws_ok($$select tests.adjust('I-1', 'increase', 1, repeat('a', 201))$$,
   'P0001', 'invalid_adjustment', 'reason too long');
 select is(tests.detail($$select tests.adjust('I-1', 'increase', 1, '')$$), 'reason', 'the detail names the input');
-select throws_ok($$select public.adjust_stock(gen_random_uuid(), 'increase', 1, 'x')$$,
+select throws_ok($$select public.adjust_stock(gen_random_uuid(), 'increase', 1, 'x', gen_random_uuid())$$,
   'P0001', 'variant_not_found', 'unknown variant');
 select throws_ok($$select tests.adjust('I-1', 'count', 5)$$, 'P0001', 'no_change', 'count equal to on hand');
 select throws_ok($$select tests.adjust('I-2', 'count', 0)$$, 'P0001', 'no_change', 'count zero on empty stock');

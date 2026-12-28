@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
 import type { Database } from "../src/shared/supabase/database.types";
@@ -60,6 +61,7 @@ export async function seedStock(admin: Client, prefix: string, priceCents: numbe
       p_mode: "increase",
       p_quantity: stock,
       p_reason: "Inicial",
+      p_request_id: randomUUID(),
     });
     if (error) throw error;
   }

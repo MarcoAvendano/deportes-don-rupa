@@ -95,3 +95,103 @@ test("drafts holding two variants in opposite order do not deadlock", async () =
   await expectStock(first.variantId, 84);
   await expectStock(second.variantId, 84);
 });
+
+/** A confirmed sale of `quantity` units at $1.00 of a new product, and its line. */
+async function sold(prefix: string, quantity: number) {
+  const item = await seedStock(admin, prefix, 100, quantity);
+  const id = randomUUID();
+  const { error } = await sellers[0].rpc("checkout_sale", {
+    payload: sale(id, [item.variantId], quantity),
+    payment: { method: "transfer", received_cents: null, reference: null },
+    expected_total_cents: 100 * quantity,
+  });
+  expect(error).toBeNull();
+  const line = await db.from("sale_items").select("id").eq("sale_id", id).single();
+  if (line.error) throw line.error;
+  return { ...item, id, lineId: line.data.id };
+}
+
+const giveBack = (returnId: string, saleId: string, lineId: string) =>
+  admin.rpc("return_sale_items", {
+    p_return_id: returnId,
+    p_sale_id: saleId,
+    items: [{ sale_item_id: lineId, quantity: 1 }],
+    p_reason: "Devolución",
+    p_refund_method: "cash",
+  });
+
+/** The refunds of the sale, of its returns and of its lines must agree. */
+async function refundedOf(saleId: string) {
+  const [header, entries, lines] = await Promise.all([
+    db.from("sales").select("total_cents, refunded_cents").eq("id", saleId).single(),
+    db.from("sale_returns").select("refund_cents").eq("sale_id", saleId),
+    db.from("sale_items").select("refunded_cents").eq("sale_id", saleId),
+  ]);
+  const { total_cents, refunded_cents } = header.data!;
+  expect(entries.data!.reduce((sum, row) => sum + row.refund_cents, 0)).toBe(refunded_cents);
+  expect(lines.data!.reduce((sum, row) => sum + row.refunded_cents, 0)).toBe(refunded_cents);
+  expect(refunded_cents).toBeLessThanOrEqual(total_cents);
+  return refunded_cents;
+}
+
+test("the same unit returned five times at once comes back once", async () => {
+  const item = await sold("RET1", 1);
+  const results = await Promise.all(Array.from({ length: 5 }, () => giveBack(randomUUID(), item.id, item.lineId)));
+
+  expect(results.filter((result) => !result.error)).toHaveLength(1);
+  expect(errorsOf(results)).toEqual(Array(4).fill("excess_quantity"));
+  expect(await refundedOf(item.id)).toBe(100);
+  await expectStock(item.variantId, 1);
+});
+
+test("the same return sent five times at once applies once", async () => {
+  const item = await sold("RET5", 5);
+  const returnId = randomUUID();
+  const results = await Promise.all(Array.from({ length: 5 }, () => giveBack(returnId, item.id, item.lineId)));
+
+  expect(errorsOf(results)).toEqual([]);
+  expect(results.map((result) => result.data)).toEqual(Array(5).fill({ id: returnId, refund_cents: 100 }));
+  expect(await refundedOf(item.id)).toBe(100);
+  await expectStock(item.variantId, 1);
+});
+
+test("a void racing a return never refunds more than the total", async () => {
+  for (let turn = 0; turn < 5; turn++) {
+    const item = await sold("VRACE", 2);
+    const results = await Promise.all([
+      admin.rpc("void_sale", {
+        p_return_id: randomUUID(),
+        p_sale_id: item.id,
+        p_reason: "Anulación",
+        p_refund_method: "cash",
+      }),
+      giveBack(randomUUID(), item.id, item.lineId),
+    ]);
+
+    // The void always fits; the return only if it came first.
+    expect(results[0].error).toBeNull();
+    expect(errorsOf(results).filter((error) => error !== "sale_not_confirmed")).toEqual([]);
+    expect(await refundedOf(item.id)).toBe(200);
+    await expectStock(item.variantId, 2);
+  }
+});
+
+test("the same adjustment sent five times at once applies once", async () => {
+  const item = await seedStock(admin, "ADJ", 100, 1);
+  const requestId = randomUUID();
+  const results = await Promise.all(
+    Array.from({ length: 5 }, () =>
+      admin.rpc("adjust_stock", {
+        p_variant_id: item.variantId,
+        p_mode: "increase",
+        p_quantity: 4,
+        p_reason: "Compra",
+        p_request_id: requestId,
+      }),
+    ),
+  );
+
+  expect(errorsOf(results)).toEqual([]);
+  expect(results.map((result) => result.data)).toEqual(Array(5).fill(5));
+  await expectStock(item.variantId, 5);
+});

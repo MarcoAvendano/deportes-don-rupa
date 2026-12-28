@@ -344,6 +344,25 @@ select tests.login('s-admin@test.dev');
 select is((select count(*)::int from public.sales where id in (tests.sid(30), tests.sid(40), tests.sid(41))), 3,
   'an admin reads every sale');
 select is((select seller_name from public.sales_list where id = tests.sid(40)), 's-ana', 'and every seller name');
+select tests.logout();
+
+-- The list is searched by number, customer snapshot and draft customer.
+create function tests.found(p_term text) returns text language sql as $$
+  select coalesce(string_agg(right(id::text, 2), ',' order by id), '') from public.sales_list
+  where id in (tests.sid(30), tests.sid(31), tests.sid(42)) and search_text ilike '%' || p_term || '%'
+$$;
+grant execute on function tests.found(text) to authenticated;
+select tests.login('s-ana@test.dev');
+select tests.save(42, array[tests.item('S-CENT', 1)], null, 'c0570000-0000-4000-8000-000000000001');
+select is(tests.found((select number::text || ' ' from public.sales_list where id = tests.sid(30))), '30',
+  'a seller finds a sale by its number');
+select is(tests.found('maria pena s-cust-1'), '30', 'a confirmed sale by the customer it was made to');
+select is(tests.found('otro nombre'), '42', 'a draft by the current name of its customer');
+select is(tests.found('consumidor final'), '31', 'and the final consumer sales');
+select public.cancel_sale_draft(tests.sid(42));
+select tests.logout();
+
+select tests.login('s-admin@test.dev');
 select lives_ok($$select tests.checkout(40, array[tests.item('S-B', 2)], 1000, tests.cash(1000))$$,
   'an admin checks out the draft of a seller');
 select is((select seller_id from public.sales where id = tests.sid(40)), tests.uid('s-ana@test.dev'),

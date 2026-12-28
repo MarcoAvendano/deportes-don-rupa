@@ -3,8 +3,9 @@ import { adjustStockSchema, previewAdjustment } from "./schemas";
 import { formatQuantity } from "./types";
 
 const variant_id = "00000000-0000-4000-8000-000000000001";
+const request_id = "00000000-0000-4000-8000-000000000002";
 const parse = (changes: Record<string, string>) =>
-  adjustStockSchema.safeParse({ variant_id, mode: "increase", quantity: "5", reason: "Compra", ...changes });
+  adjustStockSchema.safeParse({ variant_id, request_id, mode: "increase", quantity: "5", reason: "Compra", ...changes });
 const issue = (changes: Record<string, string>) => {
   const result = parse(changes);
   return result.success ? null : [result.error.issues[0].path.join("."), result.error.issues[0].message];
@@ -14,6 +15,7 @@ describe("adjustStockSchema", () => {
   it("reads the form and trims the reason", () => {
     expect(parse({ quantity: " 12 ", reason: "  Compra  " }).data).toEqual({
       variant_id,
+      request_id,
       mode: "increase",
       quantity: 12,
       reason: "Compra",
@@ -38,6 +40,10 @@ describe("adjustStockSchema", () => {
     expect(issue({ reason: "  " })).toEqual(["reason", "Ingresa el motivo."]);
     expect(parse({ reason: "a".repeat(200) }).success).toBe(true);
     expect(issue({ reason: "a".repeat(201) })).toEqual(["reason", "El motivo es demasiado largo."]);
+  });
+
+  it("requires the id that makes retries safe", () => {
+    expect(parse({ request_id: "" }).success).toBe(false);
   });
 
   it("rejects an unknown mode", () => {

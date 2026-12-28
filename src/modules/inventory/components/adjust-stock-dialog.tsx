@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState, type ReactElement } from "react";
 import { ActionForm, SubmitButton, TextField } from "@/shared/components/action-form";
+import { uuidv4 } from "@/shared/lib/uuid";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
@@ -15,7 +16,9 @@ const MODES: { value: AdjustMode; label: string; quantityLabel: string }[] = [
   { value: "count", label: "Conteo", quantityLabel: "Cantidad contada" },
 ];
 
-function AdjustStockForm({ item, onSaved }: { item: StockItem; onSaved: () => void }) {
+type FormProps = { item: StockItem; requestId: string; onSaved: () => void };
+
+function AdjustStockForm({ item, requestId, onSaved }: FormProps) {
   const [mode, setMode] = useState<AdjustMode>("increase");
   const [quantity, setQuantity] = useState("");
   const preview = previewAdjustment(mode, quantity, item);
@@ -28,6 +31,7 @@ function AdjustStockForm({ item, onSaved }: { item: StockItem; onSaved: () => vo
   return (
     <ActionForm action={adjustStock} successMessage="Stock ajustado" onSuccess={onSaved} className="grid gap-4">
       <input type="hidden" name="variant_id" value={item.variantId} />
+      <input type="hidden" name="request_id" value={requestId} />
       <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted p-3 text-center">
         {levels.map(([label, value]) => (
           <div key={label}>
@@ -82,11 +86,18 @@ function AdjustStockForm({ item, onSaved }: { item: StockItem; onSaved: () => vo
 
 export function AdjustStockDialog({ item, trigger }: { item: StockItem; trigger: ReactElement }) {
   const [open, setOpen] = useState(false);
+  // New on every opening; retries from the same dialog repeat it.
+  const [requestId, setRequestId] = useState("");
+
+  function handleOpenChange(next: boolean) {
+    if (next) setRequestId(uuidv4());
+    setOpen(next);
+  }
   // Routes stay mounted when hidden: do not come back to an old dialog.
   useLayoutEffect(() => () => setOpen(false), []);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
@@ -95,7 +106,7 @@ export function AdjustStockDialog({ item, trigger }: { item: StockItem; trigger:
             {item.productName} · {item.variantName} · {item.sku}
           </DialogDescription>
         </DialogHeader>
-        <AdjustStockForm item={item} onSaved={() => setOpen(false)} />
+        <AdjustStockForm item={item} requestId={requestId} onSaved={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

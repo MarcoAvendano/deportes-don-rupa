@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, useState, useTransition, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { toast } from "sonner";
 import type { ActionResult } from "@/shared/lib/action-result";
 import { Button } from "@/shared/ui/button";
@@ -34,7 +35,14 @@ export function ActionForm<T>({ action, onSuccess, successMessage, children, ...
     event.stopPropagation();
     const formData = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await action(formData);
+      let result: ActionResult<T>;
+      try {
+        result = await action(formData);
+      } catch (thrown) {
+        unstable_rethrow(thrown);
+        // The form stays as it is, to try again.
+        result = { ok: false, error: "No hubo respuesta del servidor. Inténtalo de nuevo." };
+      }
       if (!result.ok) {
         setError(result.error);
         setFieldErrors(result.fieldErrors ?? {});

@@ -123,6 +123,32 @@ test("a count sets the exact quantity and the empty filter follows it", async ({
   await expectStock(page, item.sku, 0);
 });
 
+test("retrying an adjustment after a lost response applies it once", async ({ page }) => {
+  const item = await seedVariant("RTY");
+  await loginAs(page, "admin");
+  await findStock(page, item.sku);
+
+  let lost = false;
+  await page.route("**/inventory**", async (route) => {
+    if (lost || !route.request().headers()["next-action"]) return route.fallback();
+    lost = true;
+    // The server adjusts, but the browser never hears about it.
+    await route.fetch();
+    await route.abort();
+  });
+  const dialog = await adjust(page, item.sku, "Entrada", "4", "Compra");
+  await dialog.getByRole("button", { name: "Guardar ajuste" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No hubo respuesta");
+  await expect(dialog.getByRole("textbox", { name: "Motivo" })).toHaveValue("Compra");
+  await saveAdjustment(page);
+  expect(await movementsOf(item.variantId)).toEqual([4]);
+
+  // A new dialog is a new adjustment.
+  await adjust(page, item.sku, "Entrada", "4", "Compra");
+  await saveAdjustment(page);
+  expect(await movementsOf(item.variantId)).toEqual([4, 4]);
+});
+
 test("a seller cannot open the inventory", async ({ page }) => {
   await loginAs(page, "seller");
   await expect(page.getByRole("link", { name: "Inventario", ...exact })).toHaveCount(0);

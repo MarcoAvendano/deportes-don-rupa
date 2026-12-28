@@ -47,14 +47,14 @@ isOneToOne: true
                   ]
                 },"inventory_movements": {
                   Row: {
-                    "created_at": string,"created_by": string,"id": number,"on_hand_after": number,"quantity": number,"reason": string | null,"sale_id": string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
+                    "created_at": string,"created_by": string,"id": number,"on_hand_after": number,"quantity": number,"reason": string | null,"request_id": string | null,"return_id": string | null,"sale_id": string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"id"?: never,"on_hand_after": number,"quantity": number,"reason"?: string | null,"sale_id"?: string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
+                    "created_at"?: string,"created_by": string,"id"?: never,"on_hand_after": number,"quantity": number,"reason"?: string | null,"request_id"?: string | null,"return_id"?: string | null,"sale_id"?: string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"id"?: never,"on_hand_after"?: number,"quantity"?: number,"reason"?: string | null,"sale_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"],"variant_id"?: string
+                    "created_at"?: string,"created_by"?: string,"id"?: never,"on_hand_after"?: number,"quantity"?: number,"reason"?: string | null,"request_id"?: string | null,"return_id"?: string | null,"sale_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"],"variant_id"?: string
                   }
                   Relationships: [
                     {
@@ -62,6 +62,12 @@ isOneToOne: true
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inventory_movements_return_id_fkey"
+      columns: ["return_id"]
+isOneToOne: false
+      referencedRelation: "sale_returns"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "inventory_movements_sale_id_fkey"
@@ -223,14 +229,14 @@ isOneToOne: false
                   ]
                 },"sale_items": {
                   Row: {
-                    "discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
+                    "discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"refunded_cents": number,"returned_quantity": number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "discount_cents": number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
+                    "discount_cents": number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"refunded_cents"?: number,"returned_quantity"?: number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
                   }
                   Update: {
-                    "discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"net_cents"?: number,"position"?: number,"product_name"?: string,"quantity"?: number,"sale_id"?: string,"sku"?: string,"total_cents"?: number,"unit_price_cents"?: number,"variant_id"?: string,"variant_name"?: string
+                    "discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"net_cents"?: number,"position"?: number,"product_name"?: string,"quantity"?: number,"refunded_cents"?: number,"returned_quantity"?: number,"sale_id"?: string,"sku"?: string,"total_cents"?: number,"unit_price_cents"?: number,"variant_id"?: string,"variant_name"?: string
                   }
                   Relationships: [
                     {
@@ -259,16 +265,74 @@ isOneToOne: false
       referencedColumns: ["variant_id"]
     }
                   ]
-                },"sales": {
+                },"sale_return_items": {
                   Row: {
-                    "cancelled_at": string | null,"change_cents": number | null,"confirmed_at": string | null,"created_at": string,"customer_id": string | null,"customer_identification": string | null,"customer_name": string | null,"discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"number": number | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"received_cents": number | null,"seller_id": string,"status": Database["public"]['Enums']["sale_status"],"subtotal_cents": number,"total_cents": number,"transfer_reference": string | null,"updated_at": string
+                    "quantity": number,"refund_cents": number,"return_id": string,"sale_item_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"change_cents"?: number | null,"confirmed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_identification"?: string | null,"customer_name"?: string | null,"discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id": string,"number"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"received_cents"?: number | null,"seller_id": string,"status"?: Database["public"]['Enums']["sale_status"],"subtotal_cents"?: number,"total_cents"?: number,"transfer_reference"?: string | null,"updated_at"?: string
+                    "quantity": number,"refund_cents": number,"return_id": string,"sale_item_id": string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"change_cents"?: number | null,"confirmed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_identification"?: string | null,"customer_name"?: string | null,"discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"number"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"received_cents"?: number | null,"seller_id"?: string,"status"?: Database["public"]['Enums']["sale_status"],"subtotal_cents"?: number,"total_cents"?: number,"transfer_reference"?: string | null,"updated_at"?: string
+                    "quantity"?: number,"refund_cents"?: number,"return_id"?: string,"sale_item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_return_items_return_id_fkey"
+      columns: ["return_id"]
+isOneToOne: false
+      referencedRelation: "sale_returns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_return_items_sale_item_id_fkey"
+      columns: ["sale_item_id"]
+isOneToOne: false
+      referencedRelation: "sale_items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sale_returns": {
+                  Row: {
+                    "created_at": string,"created_by": string,"created_by_name": string,"id": string,"kind": Database["public"]['Enums']["return_kind"],"reason": string,"refund_cents": number,"refund_method": Database["public"]['Enums']["payment_method"],"sale_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"created_by_name": string,"id": string,"kind": Database["public"]['Enums']["return_kind"],"reason": string,"refund_cents": number,"refund_method": Database["public"]['Enums']["payment_method"],"sale_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"created_by_name"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["return_kind"],"reason"?: string,"refund_cents"?: number,"refund_method"?: Database["public"]['Enums']["payment_method"],"sale_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_returns_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_returns_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_returns_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales_list"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sales": {
+                  Row: {
+                    "cancelled_at": string | null,"change_cents": number | null,"confirmed_at": string | null,"created_at": string,"customer_id": string | null,"customer_identification": string | null,"customer_name": string | null,"discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"number": number | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"received_cents": number | null,"refunded_cents": number,"seller_id": string,"status": Database["public"]['Enums']["sale_status"],"subtotal_cents": number,"total_cents": number,"transfer_reference": string | null,"updated_at": string,"voided_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"change_cents"?: number | null,"confirmed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_identification"?: string | null,"customer_name"?: string | null,"discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id": string,"number"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"received_cents"?: number | null,"refunded_cents"?: number,"seller_id": string,"status"?: Database["public"]['Enums']["sale_status"],"subtotal_cents"?: number,"total_cents"?: number,"transfer_reference"?: string | null,"updated_at"?: string,"voided_at"?: string | null
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"change_cents"?: number | null,"confirmed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_identification"?: string | null,"customer_name"?: string | null,"discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"number"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"received_cents"?: number | null,"refunded_cents"?: number,"seller_id"?: string,"status"?: Database["public"]['Enums']["sale_status"],"subtotal_cents"?: number,"total_cents"?: number,"transfer_reference"?: string | null,"updated_at"?: string,"voided_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -386,7 +450,7 @@ isOneToOne: false
                   ]
                 },"sales_list": {
                   Row: {
-                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"id": string,"number": number | null,"sale_date": string,"search_text": string | null,"seller_id": string,"seller_name": string,"status": Database["public"]['Enums']["sale_status"],"total_cents": number
+                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"fully_returned": boolean | null,"has_returns": boolean | null,"id": string,"number": number | null,"refunded_cents": number,"sale_date": string,"search_text": string | null,"seller_id": string,"seller_name": string,"status": Database["public"]['Enums']["sale_status"],"total_cents": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -416,7 +480,7 @@ isOneToOne: false
           }
           Functions: {
             "adjust_stock":
-{ Args: { "p_mode": string,"p_quantity": number,"p_reason": string,"p_variant_id": string }; Returns: number
+{ Args: { "p_mode": string,"p_quantity": number,"p_reason": string,"p_request_id": string,"p_variant_id": string }; Returns: number
                            },
 "cancel_sale_draft":
 { Args: { "p_sale_id": string }; Returns: undefined
@@ -424,15 +488,21 @@ isOneToOne: false
 "checkout_sale":
 { Args: { "expected_total_cents": number,"payload": Json,"payment": Json }; Returns: Json
                            },
+"return_sale_items":
+{ Args: { "items": Json,"p_reason": string,"p_refund_method": Database["public"]['Enums']["payment_method"],"p_return_id": string,"p_sale_id": string }; Returns: Json
+                           },
 "save_product":
 { Args: { "payload": Json }; Returns: Json
                            },
 "save_sale_draft":
 { Args: { "payload": Json }; Returns: Json
+                           },
+"void_sale":
+{ Args: { "p_reason": string,"p_refund_method": Database["public"]['Enums']["payment_method"],"p_return_id": string,"p_sale_id": string }; Returns: Json
                            }
           }
           Enums: {
-            "app_role": "admin"|"seller","catalog_status": "active"|"inactive"|"archived","discount_type": "amount"|"percent","movement_type": "adjustment"|"sale"|"void"|"return","payment_method": "cash"|"transfer","sale_status": "draft"|"confirmed"|"cancelled"|"voided"
+            "app_role": "admin"|"seller","catalog_status": "active"|"inactive"|"archived","discount_type": "amount"|"percent","movement_type": "adjustment"|"sale"|"void"|"return","payment_method": "cash"|"transfer","return_kind": "return"|"void","sale_status": "draft"|"confirmed"|"cancelled"|"voided"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -548,7 +618,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["admin", "seller"],"catalog_status": ["active", "inactive", "archived"],"discount_type": ["amount", "percent"],"movement_type": ["adjustment", "sale", "void", "return"],"payment_method": ["cash", "transfer"],"sale_status": ["draft", "confirmed", "cancelled", "voided"]
+            "app_role": ["admin", "seller"],"catalog_status": ["active", "inactive", "archived"],"discount_type": ["amount", "percent"],"movement_type": ["adjustment", "sale", "void", "return"],"payment_method": ["cash", "transfer"],"return_kind": ["return", "void"],"sale_status": ["draft", "confirmed", "cancelled", "voided"]
           }
         }
 } as const
