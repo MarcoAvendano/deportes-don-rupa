@@ -1,6 +1,6 @@
 "use client";
 
-import { Contact, KeyRound, LogOut, Users } from "lucide-react";
+import { Contact, KeyRound, LogOut, Package, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout, ROLE_LABELS, type CurrentUser } from "@/modules/auth";
@@ -17,6 +17,7 @@ import {
 } from "@/shared/ui/sidebar";
 
 const NAV_ITEMS = [
+  { href: "/products", label: "Productos", icon: Package, adminOnly: true },
   { href: "/customers", label: "Clientes", icon: Contact, adminOnly: false },
   { href: "/users", label: "Usuarios", icon: Users, adminOnly: true },
 ];

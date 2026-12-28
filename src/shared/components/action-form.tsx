@@ -65,11 +65,13 @@ type TextFieldProps = ComponentProps<typeof Input> & {
   label: string;
   description?: string;
   multiline?: boolean;
+  /** For forms that keep their own errors, outside `ActionForm`. */
+  error?: string;
 };
 
-export function TextField({ name, label, description, multiline, ...props }: TextFieldProps) {
+export function TextField({ name, label, description, multiline, error: ownError, ...props }: TextFieldProps) {
   const { fieldErrors } = use(FormContext);
-  const error = fieldErrors[name];
+  const error = ownError ?? fieldErrors[name];
   const id = props.id ?? `field-${name}`;
   const shared = {
     id,
