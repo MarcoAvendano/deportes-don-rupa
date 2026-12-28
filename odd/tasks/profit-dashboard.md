@@ -1,0 +1,32 @@
+# Profit dashboard
+Objective: `/dashboard` for administrators to analyse sales, costs and profit margins. Branch: `feat/profit-dashboard` (from `main`). Delivery: ask-on-risk, one commit per task.
+Tests: `pnpm test:db` (pgTAP), `pnpm test`, `pnpm test:e2e`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. Never reset the local database: it holds the user's data.
+
+## Specs
+User wording is quoted; "Decision" = answered by the user.
+
+- **S1 Goal.** "vamos a mostrar reportes de ventas con graficas y un top 5 de ultimas ventas" and "tiene que estar enfocado en analizar costos y margenes de ganancia".
+- **S2 Cost of a sale.** Every confirmed sale keeps the cost its products had at that moment; editing a cost later does not change it. Only administrators can read it. Earlier sales (Decision): "Estimar con el costo actual", marked as estimated.
+- **S3 VAT.** Decisions: "Sí, el costo incluye IVA" and "con IVA 15% para todo". Prices and costs both include it; reported sales, cost and profit leave it out.
+- **S4 Access.** Decision: "Solo admins".
+- **S5 Period.** Today, 7 days, 30 days, this month or custom, in the store time zone, compared with the same number of days just before. Returns and voids subtract on the day they were made.
+- **S6 Indicators.** Net sales, cost of goods sold, gross profit, margin % and average ticket.
+- **S7 Trend.** Chart of sales, cost and profit by day or month, with the margin %.
+- **S8 Latest 5 sales.** Number, date, customer, total, profit and margin.
+- **S9 Profit by product.** Most profitable and lowest margin, with detail by variant.
+- **S10 Margin leaks.** Discounts, returns and lines sold below cost.
+- **S11 Inventory capital.** Stock at cost, potential profit and products without sales in X days.
+- **Out of scope:** net profit (no expenses are recorded), margin by category, brand or supplier (no such data), shrinkage (adjustment reasons are free text).
+
+## Tasks
+- [x] **T1** Cost snapshot per sale line, with backfill (S2, S3, S4). Inline. RED (table missing) then pgTAP 405/405; 419 of 419 earlier local lines filled in.
+- [ ] **T2** Report functions in the database (S3-S11). Inline.
+- [ ] **T3** Dashboard page: period, indicators, trend, latest sales (S1, S4-S8). Inline.
+- [ ] **T4** Products, leaks and inventory modules (S9-S11). Inline.
+
+## Log
+- **L1 (user request, verbatim):** "Vamos a trabajar en el dashboard, donde vamos a mostrar reportes de ventas con graficas y un top 5 de ultimas ventas. Revisa que modulos y metricas no mas podemos agregar, tiene que estar enfocado en analizar costos y margenes de ganancia."
+- **L2 (user decisions):** costs include VAT; earlier sales estimated with the current cost; the three optional modules (products, leaks, inventory) included; administrators only; plan approved with "Sí, con IVA 15% para todo".
+- Design: the snapshot is a separate table because sellers can read `sale_items`. A trigger on the confirmation writes it, so `checkout_sale` stays untouched. Each line also keeps its VAT rate, so a future change of rate does not rewrite history.
+- A cost of 0 means "not entered". Reports then use the current cost, marked as estimated, so entering the missing cost repairs past sales.
+- Forecast: about 1,500 authored lines; the slice boundary is one task per slice.
