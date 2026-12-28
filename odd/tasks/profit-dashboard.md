@@ -20,7 +20,7 @@ User wording is quoted; "Decision" = answered by the user.
 
 ## Tasks
 - [x] **T1** Cost snapshot per sale line, with backfill (S2, S3, S4). Inline. RED (table missing) then pgTAP 405/405; 419 of 419 earlier local lines filled in.
-- [ ] **T2** Report functions in the database (S3-S11). Inline.
+- [x] **T2** Report functions in the database (S3-S11). Inline. RED (functions missing) then pgTAP 36/36 in `07_reports`, against hand-computed values.
 - [ ] **T3** Dashboard page: period, indicators, trend, latest sales (S1, S4-S8). Inline.
 - [ ] **T4** Products, leaks and inventory modules (S9-S11). Inline.
 
@@ -30,3 +30,5 @@ User wording is quoted; "Decision" = answered by the user.
 - Design: the snapshot is a separate table because sellers can read `sale_items`. A trigger on the confirmation writes it, so `checkout_sale` stays untouched. Each line also keeps its VAT rate, so a future change of rate does not rewrite history.
 - A cost of 0 means "not entered". Reports then use the current cost, marked as estimated, so entering the missing cost repairs past sales.
 - Forecast: about 1,500 authored lines; the slice boundary is one task per slice.
+- T1 (179 lines) native review `review-84f68823b1ab77a2` (risk, reliability): approved, 2 advisory. R3-001 (sale without an earlier draft) covered in T2. R3-002: the backfill has no automated test, only the local check.
+- Report rules: average ticket and sale count ignore voided sales and returns; rankings leave out products without a cost; idle means in stock for X days and no confirmed sale in that time.

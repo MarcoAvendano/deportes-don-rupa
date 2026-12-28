@@ -508,6 +508,21 @@ isOneToOne: false
 "checkout_sale":
 { Args: { "expected_total_cents": number,"payload": Json,"payment": Json }; Returns: Json
                            },
+"report_inventory":
+{ Args: { "p_idle_days": number }; Returns: Json
+                           },
+"report_latest_sales":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"report_leaks":
+{ Args: { "p_from": string,"p_time_zone": string,"p_to": string }; Returns: Json
+                           },
+"report_overview":
+{ Args: { "p_from": string,"p_time_zone": string,"p_to": string }; Returns: Json
+                           },
+"report_products":
+{ Args: { "p_from": string,"p_time_zone": string,"p_to": string }; Returns: Json
+                           },
 "return_sale_items":
 { Args: { "items": Json,"p_reason": string,"p_refund_method": Database["public"]['Enums']["payment_method"],"p_return_id": string,"p_sale_id": string }; Returns: Json
                            },
