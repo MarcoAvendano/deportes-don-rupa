@@ -38,7 +38,7 @@ export async function login(formData: FormData): Promise<ActionResult> {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("is_active")
+    .select("is_active, must_change_password")
     .eq("id", data.user.id)
     .maybeSingle();
   if (profileError) {
@@ -51,7 +51,8 @@ export async function login(formData: FormData): Promise<ActionResult> {
     // Same message as a wrong password: do not reveal which accounts exist.
     return failure("Correo o contraseña incorrectos.");
   }
-  redirect("/pos");
+  // Straight there: the browser would remember /pos as a page that redirects.
+  redirect(profile.must_change_password ? "/change-password" : "/pos");
 }
 
 export async function logout() {
@@ -94,7 +95,9 @@ export async function changePassword(formData: FormData): Promise<ActionResult> 
     // The password did change, so a plain retry would reject the old one.
     return failure("Tu contraseña cambió, pero falta activar el acceso. Pide al administrador que la restablezca.");
   }
-  redirect("/pos");
+  // Forgets the pages visited before, which only redirected to this form.
+  revalidatePath("/", "layout");
+  return success();
 }
 
 export async function createUser(formData: FormData): Promise<ActionResult> {

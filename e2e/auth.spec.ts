@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createTestUser, db, login, loginAs, openUserPage, PASSWORD, unique } from "./support";
 
 test("anonymous visitors are sent to the login page", async ({ page }) => {
@@ -12,18 +12,47 @@ test("a wrong password shows an error and keeps the email", async ({ page }) => 
   await expect(page.getByLabel("Correo")).toHaveValue("nobody@donrupa.test");
 });
 
+async function changePassword(page: Page) {
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Contraseña actual").fill(PASSWORD);
+  await page.getByLabel("Contraseña nueva", { exact: true }).fill("brand-new-password");
+  await page.getByLabel("Repite la contraseña nueva").fill("brand-new-password");
+  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+  await expect(page.getByText("Contraseña actualizada")).toBeVisible();
+  // Not just on the way: it once came back to the password form.
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL(/\/pos$/);
+  await expect(page.getByRole("heading", { name: "Punto de venta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cambiar contraseña" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Ventas" })).toBeVisible();
+}
+
+test("after the first login and password change the user lands on the point of sale", async ({ page }) => {
+  const user = await createTestUser("seller", true);
+  await login(page, user.email);
+  await expect(page).toHaveURL(/\/change-password$/);
+  await changePassword(page);
+});
+
 test("a temporary password must be changed before using the app", async ({ page }) => {
   const user = await createTestUser("admin", true);
   await login(page, user.email);
   await expect(page).toHaveURL(/\/change-password$/);
   await page.goto("/users");
   await expect(page).toHaveURL(/\/change-password$/);
+  await changePassword(page);
+  await page.getByRole("link", { name: "Usuarios" }).click();
+  await expect(page.getByRole("heading", { name: "Usuarios" })).toBeVisible();
+});
 
-  await page.getByLabel("Contraseña actual").fill(PASSWORD);
-  await page.getByLabel("Contraseña nueva", { exact: true }).fill("brand-new-password");
-  await page.getByLabel("Repite la contraseña nueva").fill("brand-new-password");
-  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
-  await expect(page.getByRole("heading", { name: "Punto de venta" })).toBeVisible();
+test("a user can also change the password later", async ({ page }) => {
+  await loginAs(page, "seller");
+  await page.getByRole("link", { name: "Cambiar contraseña" }).click();
+  await expect(page).toHaveURL(/\/change-password$/);
+  await changePassword(page);
+  await page.getByRole("link", { name: "Cambiar contraseña" }).click();
+  await expect(page.getByLabel("Contraseña actual")).toHaveValue("");
+  await expect(page.getByLabel("Contraseña nueva", { exact: true })).toHaveValue("");
 });
 
 test("an administrator creates a seller, who cannot manage users", async ({ page, browser }) => {

@@ -54,7 +54,7 @@ test("an admin creates a product without options or image", async ({ page }) => 
   await save(page, name);
 
   const row = await findInList(page, sku);
-  await expect(row.getByRole("img", { name: `${name} (sin imagen)` })).toHaveAttribute("src", /product-placeholder\.svg/);
+  await expect(row.getByRole("img", { name: `${name} (sin imagen)` })).toHaveAttribute("src", /shoes-placeholder\.svg/);
   await expect(row.getByRole("cell", { name: "$25.50" })).toBeVisible();
   expect(await variantsOf(sku)).toMatchObject([{ sku, price_cents: 2550 }]);
 
