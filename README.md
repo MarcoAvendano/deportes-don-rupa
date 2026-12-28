@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Deportes Don Rupa
 
-## Getting Started
+Sales and inventory administration for one store: users, customers, products
+with variants, point of sale, inventory and movement history.
 
-First, run the development server:
+Next.js 16 · Supabase (Postgres, Auth, Storage) · shadcn/ui · Tailwind CSS 4
+
+## Run it locally
+
+Requirements: Node 22, pnpm 11 and Docker running.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm db:start                          # Supabase in Docker, applies migrations
+pnpm exec supabase status -o env       # prints the local URL and keys
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Define these variables in your
+[local Next.js environment file](https://nextjs.org/docs/app/guides/environment-variables).
+Git already ignores it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Value from `supabase status` | Visible in the browser |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `API_URL` | Yes |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` | Yes |
+| `SUPABASE_SECRET_KEY` | `SECRET_KEY` | **No, server only** |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm dev
+```
 
-## Learn More
+## Commands
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+|---|---|
+| `pnpm test` | Unit tests |
+| `pnpm test:db` | Database rules and permissions (pgTAP) |
+| `pnpm lint` / `pnpm typecheck` / `pnpm build` | Static checks and production build |
+| `pnpm db:reset` | Recreates the local database. **Deletes local data** |
+| `pnpm db:types` | Regenerates the TypeScript types after a migration |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/app/            routes only; they compose modules
+src/modules/<name>/ one folder per business module
+src/shared/         UI components, Supabase clients and helpers
+supabase/           migrations and database tests
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+A module is imported through `@/modules/<name>` (components and types) or
+`@/modules/<name>/server` (server-only queries). ESLint rejects anything deeper,
+and `src/shared` cannot import modules.
