@@ -15,6 +15,13 @@ export type SystemUser = CurrentUser & {
   createdAt: string;
 };
 
+export type SystemUserPage = {
+  users: SystemUser[];
+  total: number;
+  /** The page actually shown, which is 1 when the requested one does not exist. */
+  page: number;
+};
+
 export const ROLE_LABELS: Record<AppRole, string> = {
   admin: "Administrador",
   seller: "Vendedor",

@@ -16,7 +16,7 @@ import { Pagination } from "@/shared/components/pagination";
 import { SearchInput } from "@/shared/components/search-input";
 import { formatDateTime } from "@/shared/lib/dates";
 import { formatCents } from "@/shared/lib/money";
-import { parsePage, parseQuery } from "@/shared/lib/search";
+import { DEFAULT_PAGE_SIZE, parsePage, parsePageSize, parseQuery } from "@/shared/lib/search";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -43,12 +43,14 @@ async function SalesContent({ searchParams }: { searchParams: PageProps<"/sales"
   const isAdmin = user.role === "admin";
   const params = await searchParams;
   const q = parseQuery(params.q);
+  const pageSize = parsePageSize(params.size);
   const status = statusFilterSchema.safeParse(params.status).data ?? "all";
-  const { sales, total, page } = await listSales({ q, status, page: parsePage(params.page) });
+  const { sales, total, page } = await listSales({ q, status, page: parsePage(params.page), pageSize });
 
   function filterHref(target: StatusFilter) {
     const search = new URLSearchParams();
     if (q) search.set("q", q);
+    if (pageSize !== DEFAULT_PAGE_SIZE) search.set("size", String(pageSize));
     if (target !== "all") search.set("status", target);
     return search.size ? `/sales?${search}` : "/sales";
   }
@@ -146,7 +148,7 @@ async function SalesContent({ searchParams }: { searchParams: PageProps<"/sales"
           </TableBody>
         </Table>
       )}
-      <Pagination page={page} total={total} />
+      <Pagination page={page} pageSize={pageSize} total={total} />
     </>
   );
 }

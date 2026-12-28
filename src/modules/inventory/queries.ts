@@ -40,15 +40,17 @@ function pastTheEnd(page: number, error: { code: string } | null, rows: unknown[
 export async function listStock({
   q,
   page,
+  pageSize,
   stock,
 }: {
   q: string;
   page: number;
+  pageSize: number;
   stock: StockFilter;
 }): Promise<StockPage> {
   await requireAdmin();
   const supabase = await createClient();
-  const { from, to } = pageRange(page);
+  const { from, to } = pageRange(page, pageSize);
   let query = supabase
     .from("variant_catalog")
     .select(STOCK_COLUMNS, { count: "exact" })
@@ -63,7 +65,7 @@ export async function listStock({
     .order("variant_id")
     .range(from, to);
 
-  if (pastTheEnd(page, error, data)) return listStock({ q, stock, page: 1 });
+  if (pastTheEnd(page, error, data)) return listStock({ q, stock, page: 1, pageSize });
   if (error) throw new Error("Could not list stock", { cause: error });
   return { items: data.map(toStockItem), total: count ?? data.length, page };
 }
@@ -85,11 +87,13 @@ export async function getStockItem(variantId: string): Promise<StockItem | null>
 export async function listMovements({
   q,
   page,
+  pageSize,
   type,
   variantId,
 }: {
   q: string;
   page: number;
+  pageSize: number;
   type: MovementType | null;
   variantId: string | null;
 }): Promise<MovementPage> {
@@ -97,7 +101,7 @@ export async function listMovements({
   // An id that cannot exist matches nothing, instead of failing the query.
   if (variantId && !z.uuid().safeParse(variantId).success) return { movements: [], total: 0, page: 1 };
   const supabase = await createClient();
-  const { from, to } = pageRange(page);
+  const { from, to } = pageRange(page, pageSize);
   let query = supabase
     .from("movement_history")
     .select(
@@ -112,7 +116,7 @@ export async function listMovements({
     .order("id", { ascending: false })
     .range(from, to);
 
-  if (pastTheEnd(page, error, data)) return listMovements({ q, type, variantId, page: 1 });
+  if (pastTheEnd(page, error, data)) return listMovements({ q, type, variantId, page: 1, pageSize });
   if (error) throw new Error("Could not list movements", { cause: error });
   const movements = data.map((row) => ({
     id: row.id!,

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createTestUser, db, login, loginAs, PASSWORD, unique } from "./support";
+import { createTestUser, db, login, loginAs, openUserPage, PASSWORD, unique } from "./support";
 
 test("anonymous visitors are sent to the login page", async ({ page }) => {
   await page.goto("/users");
@@ -35,6 +35,8 @@ test("an administrator creates a seller, who cannot manage users", async ({ page
   await page.getByLabel("Correo").fill(email);
   await page.getByLabel("Contraseña temporal").fill(PASSWORD);
   await page.getByRole("button", { name: "Crear usuario" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await openUserPage(page, email);
   await expect(page.getByRole("cell", { name: email })).toBeVisible();
   const { data } = await db.from("profiles").select("role, must_change_password").eq("email", email).single();
   expect(data).toEqual({ role: "seller", must_change_password: true });
@@ -56,7 +58,7 @@ test("deactivating a user ends their access at once", async ({ page }) => {
 test("an administrator edits a user and resets the password", async ({ page, browser }) => {
   const seller = await createTestUser("seller");
   await loginAs(page, "admin");
-  await page.goto("/users");
+  await openUserPage(page, seller.email);
   const row = page.getByRole("row", { name: seller.email });
 
   await row.getByRole("button", { name: "Editar" }).click();
@@ -64,6 +66,9 @@ test("an administrator edits a user and resets the password", async ({ page, bro
   await page.getByLabel("Rol").click();
   await page.getByRole("option", { name: "Administrador" }).click();
   await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  // The new name may belong to another page.
+  await openUserPage(page, seller.email);
   await expect(row.getByRole("cell", { name: "Nombre Editado" })).toBeVisible();
   await expect(row.getByRole("cell", { name: "Administrador" })).toBeVisible();
 
@@ -79,10 +84,22 @@ test("an administrator edits a user and resets the password", async ({ page, bro
 
 test("administrators cannot lock themselves out", async ({ page }) => {
   const admin = await loginAs(page, "admin");
-  await page.goto("/users");
+  await openUserPage(page, admin.email);
   const row = page.getByRole("row", { name: admin.email });
   await expect(row.getByRole("button", { name: "Restablecer contraseña" })).toBeHidden();
   await row.getByRole("button", { name: "Editar" }).click();
   await expect(page.getByLabel("Nombre")).toBeVisible();
   await expect(page.getByLabel("Rol")).toBeHidden();
+});
+
+test("the users list is paginated", async ({ page }) => {
+  await Promise.all(Array.from({ length: 6 }, () => createTestUser("seller")));
+  await loginAs(page, "admin");
+  await page.goto("/users?size=5");
+  await expect(page.getByRole("row")).toHaveCount(6);
+  const first = await page.getByRole("row").nth(1).textContent();
+  await page.getByRole("link", { name: "Siguiente" }).click();
+  await expect(page.getByText(/^Página 2 de \d+$/)).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(6);
+  expect(await page.getByRole("row").nth(1).textContent()).not.toBe(first);
 });

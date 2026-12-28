@@ -191,3 +191,11 @@ test("a save over someone else's newer version is rejected", async ({ page }) =>
   await expect(page.getByText("Alguien más guardó este producto.").first()).toBeVisible();
   await expect(page.getByLabel("Costo")).toHaveValue("1");
 });
+
+test("changing the filter keeps the page size", async ({ page }) => {
+  await loginAs(page, "admin");
+  await page.goto("/products?size=10&page=1");
+  await page.getByRole("link", { name: "Archivados" }).click();
+  await expect(page).toHaveURL(/status=archived/);
+  await expect(page).toHaveURL(/size=10/);
+});

@@ -1,8 +1,9 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { pageRange } from "@/shared/lib/search";
 import { createClient } from "@/shared/supabase/server";
-import type { CurrentUser, SystemUser } from "./types";
+import type { CurrentUser, SystemUserPage } from "./types";
 
 type Session = CurrentUser & { mustChangePassword: boolean };
 
@@ -44,15 +45,22 @@ export async function requireAdmin(): Promise<CurrentUser> {
   return user;
 }
 
-export async function listUsers(): Promise<SystemUser[]> {
+export async function listUsers({ page, pageSize }: { page: number; pageSize: number }): Promise<SystemUserPage> {
   await requireAdmin();
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { from, to } = pageRange(page, pageSize);
+  const { data, count, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, is_active, must_change_password, created_at")
-    .order("full_name");
+    .select("id, email, full_name, role, is_active, must_change_password, created_at", { count: "exact" })
+    .order("full_name")
+    .order("id")
+    .range(from, to);
+
+  // A page past the end is an error or an empty result, depending on the offset.
+  const pastTheEnd = page > 1 && (error?.code === "PGRST103" || data?.length === 0);
+  if (pastTheEnd) return listUsers({ page: 1, pageSize });
   if (error) throw new Error("Could not list users", { cause: error });
-  return data.map((row) => ({
+  const users = data.map((row) => ({
     id: row.id,
     email: row.email,
     fullName: row.full_name,
@@ -61,4 +69,5 @@ export async function listUsers(): Promise<SystemUser[]> {
     mustChangePassword: row.must_change_password,
     createdAt: row.created_at,
   }));
+  return { users, total: count ?? users.length, page };
 }

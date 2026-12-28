@@ -8,7 +8,7 @@ import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { Pagination } from "@/shared/components/pagination";
 import { SearchInput } from "@/shared/components/search-input";
-import { parsePage, parseQuery } from "@/shared/lib/search";
+import { DEFAULT_PAGE_SIZE, parsePage, parsePageSize, parseQuery } from "@/shared/lib/search";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
@@ -22,12 +22,14 @@ const FILTERS = [
 async function InventoryContent({ searchParams }: { searchParams: PageProps<"/inventory">["searchParams"] }) {
   const params = await searchParams;
   const q = parseQuery(params.q);
+  const pageSize = parsePageSize(params.size);
   const stock = params.stock === "out" ? "out" : "all";
-  const { items, total, page } = await listStock({ q, stock, page: parsePage(params.page) });
+  const { items, total, page } = await listStock({ q, stock, page: parsePage(params.page), pageSize });
 
   function filterHref(target: (typeof FILTERS)[number]["stock"]) {
     const search = new URLSearchParams();
     if (q) search.set("q", q);
+    if (pageSize !== DEFAULT_PAGE_SIZE) search.set("size", String(pageSize));
     if (target === "out") search.set("stock", target);
     return search.size ? `/inventory?${search}` : "/inventory";
   }
@@ -101,7 +103,7 @@ async function InventoryContent({ searchParams }: { searchParams: PageProps<"/in
           </TableBody>
         </Table>
       )}
-      <Pagination page={page} total={total} />
+      <Pagination page={page} pageSize={pageSize} total={total} />
     </>
   );
 }

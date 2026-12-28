@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsPattern, normalizeSearch, PAGE_SIZE, pageRange, parsePage, parseQuery } from "./search";
+import { containsPattern, normalizeSearch, pageRange, parsePage, parsePageSize, parseQuery } from "./search";
 
 describe("normalizeSearch", () => {
   it("lower cases, trims and strips Spanish accents like the database", () => {
@@ -55,9 +55,23 @@ describe("parseQuery", () => {
 });
 
 describe("pageRange", () => {
-  it("returns inclusive row offsets for pages of 20", () => {
-    expect(PAGE_SIZE).toBe(20);
-    expect(pageRange(1)).toEqual({ from: 0, to: 19 });
-    expect(pageRange(3)).toEqual({ from: 40, to: 59 });
+  it("returns inclusive row offsets", () => {
+    expect(pageRange(1, 25)).toEqual({ from: 0, to: 24 });
+    expect(pageRange(3, 10)).toEqual({ from: 20, to: 29 });
+  });
+});
+
+describe("parsePageSize", () => {
+  it.each([
+    ["5", 5],
+    ["10", 10],
+    ["25", 25],
+    ["50", 50],
+  ])("accepts %j", (value, size) => {
+    expect(parsePageSize(value)).toBe(size);
+  });
+
+  it.each([undefined, "", "0", "20", "1000", "abc", ["5", "10"]])("treats %j as 25", (value) => {
+    expect(parsePageSize(value)).toBe(25);
   });
 });

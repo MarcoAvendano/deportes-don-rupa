@@ -5,12 +5,12 @@ import { containsPattern, pageRange } from "@/shared/lib/search";
 import { createClient } from "@/shared/supabase/server";
 import type { ProductDetail, ProductPage } from "./types";
 
-type ListParams = { q: string; page: number; status: "current" | "archived" };
+type ListParams = { q: string; page: number; pageSize: number; status: "current" | "archived" };
 
-export async function listProducts({ q, page, status }: ListParams): Promise<ProductPage> {
+export async function listProducts({ q, page, pageSize, status }: ListParams): Promise<ProductPage> {
   await requireAdmin();
   const supabase = await createClient();
-  const { from, to } = pageRange(page);
+  const { from, to } = pageRange(page, pageSize);
   let query = supabase
     .from("products")
     .select("id, name, sku, status, product_variants(price_cents), product_images(path, position)", {
@@ -25,7 +25,7 @@ export async function listProducts({ q, page, status }: ListParams): Promise<Pro
 
   // A page past the end is an error or an empty result, depending on the offset.
   const pastTheEnd = page > 1 && (error?.code === "PGRST103" || data?.length === 0);
-  if (pastTheEnd) return listProducts({ q, page: 1, status });
+  if (pastTheEnd) return listProducts({ q, page: 1, pageSize, status });
   if (error) throw new Error("Could not list products", { cause: error });
 
   return {

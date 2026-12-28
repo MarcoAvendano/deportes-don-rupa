@@ -43,10 +43,20 @@ function toSummary(row: ListRow) {
 }
 
 /** RLS gives a seller their own sales only. */
-export async function listSales({ q, page, status }: { q: string; page: number; status: StatusFilter }): Promise<SalePage> {
+export async function listSales({
+  q,
+  page,
+  pageSize,
+  status,
+}: {
+  q: string;
+  page: number;
+  pageSize: number;
+  status: StatusFilter;
+}): Promise<SalePage> {
   await requireUser();
   const supabase = await createClient();
-  const { from, to } = pageRange(page);
+  const { from, to } = pageRange(page, pageSize);
   let query = supabase.from("sales_list").select(LIST_COLUMNS, { count: "exact" });
   // "#12" is how a number is written.
   const term = q.replace(/^#/, "");
@@ -56,7 +66,7 @@ export async function listSales({ q, page, status }: { q: string; page: number; 
 
   // A page past the end is an error or an empty result, depending on the offset.
   const pastTheEnd = page > 1 && (error?.code === "PGRST103" || data?.length === 0);
-  if (pastTheEnd) return listSales({ q, status, page: 1 });
+  if (pastTheEnd) return listSales({ q, status, page: 1, pageSize });
   if (error) throw new Error("Could not list sales", { cause: error });
   const now = Date.now();
   const sales = data.map((row) => ({

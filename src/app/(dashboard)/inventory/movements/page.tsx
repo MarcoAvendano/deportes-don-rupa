@@ -9,7 +9,7 @@ import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { Pagination } from "@/shared/components/pagination";
 import { SearchInput } from "@/shared/components/search-input";
 import { formatDateTime } from "@/shared/lib/dates";
-import { parsePage, parseQuery } from "@/shared/lib/search";
+import { DEFAULT_PAGE_SIZE, parsePage, parsePageSize, parseQuery } from "@/shared/lib/search";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
@@ -25,16 +25,18 @@ async function MovementsContent({
 }) {
   const params = await searchParams;
   const q = parseQuery(params.q);
+  const pageSize = parsePageSize(params.size);
   const type = movementTypeSchema.safeParse(params.type).data ?? null;
   const variantId = typeof params.variant === "string" ? params.variant : null;
   const [{ movements, total, page }, variant] = await Promise.all([
-    listMovements({ q, type, variantId, page: parsePage(params.page) }),
+    listMovements({ q, type, variantId, page: parsePage(params.page), pageSize }),
     variantId ? getStockItem(variantId) : null,
   ]);
 
   function hrefFor(targetType: MovementType | null, targetVariant: string | null) {
     const search = new URLSearchParams();
     if (q) search.set("q", q);
+    if (pageSize !== DEFAULT_PAGE_SIZE) search.set("size", String(pageSize));
     if (targetType) search.set("type", targetType);
     if (targetVariant) search.set("variant", targetVariant);
     return search.size ? `/inventory/movements?${search}` : "/inventory/movements";
@@ -119,7 +121,7 @@ async function MovementsContent({
           </TableBody>
         </Table>
       )}
-      <Pagination page={page} total={total} />
+      <Pagination page={page} pageSize={pageSize} total={total} />
     </>
   );
 }

@@ -1,4 +1,5 @@
-export const PAGE_SIZE = 20;
+export const PAGE_SIZES = [5, 10, 25, 50] as const;
+export const DEFAULT_PAGE_SIZE = 25;
 
 const MAX_QUERY_LENGTH = 100;
 
@@ -32,8 +33,13 @@ export function parsePage(value: string | string[] | undefined): number {
   return typeof value === "string" && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : 1;
 }
 
+/** Reads `?size=`; only the sizes on offer are accepted. */
+export function parsePageSize(value: string | string[] | undefined): number {
+  return PAGE_SIZES.find((size) => String(size) === value) ?? DEFAULT_PAGE_SIZE;
+}
+
 /** Row offsets for `.range()`. */
-export function pageRange(page: number): { from: number; to: number } {
-  const from = (page - 1) * PAGE_SIZE;
-  return { from, to: from + PAGE_SIZE - 1 };
+export function pageRange(page: number, pageSize: number): { from: number; to: number } {
+  const from = (page - 1) * pageSize;
+  return { from, to: from + pageSize - 1 };
 }

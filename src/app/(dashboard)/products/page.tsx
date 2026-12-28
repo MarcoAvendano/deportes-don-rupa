@@ -9,7 +9,7 @@ import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { Pagination } from "@/shared/components/pagination";
 import { SearchInput } from "@/shared/components/search-input";
 import { formatCents } from "@/shared/lib/money";
-import { parsePage, parseQuery } from "@/shared/lib/search";
+import { DEFAULT_PAGE_SIZE, parsePage, parsePageSize, parseQuery } from "@/shared/lib/search";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -29,12 +29,14 @@ function priceLabel(range: { min: number; max: number } | null) {
 async function ProductsContent({ searchParams }: { searchParams: PageProps<"/products">["searchParams"] }) {
   const params = await searchParams;
   const q = parseQuery(params.q);
+  const pageSize = parsePageSize(params.size);
   const status = params.status === "archived" ? "archived" : "current";
-  const { products, total, page } = await listProducts({ q, status, page: parsePage(params.page) });
+  const { products, total, page } = await listProducts({ q, status, page: parsePage(params.page), pageSize });
 
   function filterHref(target: (typeof FILTERS)[number]["status"]) {
     const search = new URLSearchParams();
     if (q) search.set("q", q);
+    if (pageSize !== DEFAULT_PAGE_SIZE) search.set("size", String(pageSize));
     if (target === "archived") search.set("status", target);
     return search.size ? `/products?${search}` : "/products";
   }
@@ -112,7 +114,7 @@ async function ProductsContent({ searchParams }: { searchParams: PageProps<"/pro
           </TableBody>
         </Table>
       )}
-      <Pagination page={page} total={total} />
+      <Pagination page={page} pageSize={pageSize} total={total} />
     </>
   );
 }

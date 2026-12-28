@@ -6,17 +6,35 @@ import { listCustomers } from "@/modules/customers/server";
 import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { Pagination } from "@/shared/components/pagination";
+import { ParamSelect } from "@/shared/components/param-select";
 import { SearchInput } from "@/shared/components/search-input";
-import { parsePage, parseQuery } from "@/shared/lib/search";
+import { formatDate } from "@/shared/lib/dates";
+import { parsePage, parsePageSize, parseQuery } from "@/shared/lib/search";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
 export const metadata: Metadata = { title: "Clientes" };
 
+const SORT_OPTIONS = [
+  { value: "name", label: "Nombre" },
+  { value: "created", label: "Fecha de alta" },
+];
+const DIRECTION_OPTIONS = [
+  { value: "asc", label: "Ascendente" },
+  { value: "desc", label: "Descendente" },
+];
+
 async function CustomersContent({ searchParams }: { searchParams: PageProps<"/customers">["searchParams"] }) {
   const params = await searchParams;
   const q = parseQuery(params.q);
-  const { customers, total, page } = await listCustomers({ q, page: parsePage(params.page) });
+  const pageSize = parsePageSize(params.size);
+  const { customers, total, page } = await listCustomers({
+    q,
+    page: parsePage(params.page),
+    pageSize,
+    sort: params.sort === "created" ? "created" : "name",
+    direction: params.dir === "desc" ? "desc" : "asc",
+  });
 
   return (
     <>
@@ -29,8 +47,13 @@ async function CustomersContent({ searchParams }: { searchParams: PageProps<"/cu
           }
         />
       </PageHeader>
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchInput label="Buscar clientes" placeholder="Buscar por nombre o identificación" />
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Ordenar por
+          <ParamSelect param="sort" label="Ordenar por" options={SORT_OPTIONS} defaultValue="name" />
+          <ParamSelect param="dir" label="Sentido del orden" options={DIRECTION_OPTIONS} defaultValue="asc" />
+        </div>
       </div>
       {customers.length === 0 ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
@@ -45,6 +68,7 @@ async function CustomersContent({ searchParams }: { searchParams: PageProps<"/cu
               <TableHead>Dirección</TableHead>
               <TableHead>Teléfono</TableHead>
               <TableHead>Correo</TableHead>
+              <TableHead>Fecha de alta</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
@@ -56,6 +80,7 @@ async function CustomersContent({ searchParams }: { searchParams: PageProps<"/cu
                 <TableCell>{customer.address}</TableCell>
                 <TableCell>{customer.phone ?? "—"}</TableCell>
                 <TableCell>{customer.email ?? "—"}</TableCell>
+                <TableCell>{formatDate(customer.createdAt)}</TableCell>
                 <TableCell className="text-right">
                   <CustomerFormDialog
                     customer={customer}
@@ -71,7 +96,7 @@ async function CustomersContent({ searchParams }: { searchParams: PageProps<"/cu
           </TableBody>
         </Table>
       )}
-      <Pagination page={page} total={total} />
+      <Pagination page={page} pageSize={pageSize} total={total} />
     </>
   );
 }

@@ -92,3 +92,19 @@ export async function loginAs(page: Page, role: "admin" | "seller") {
   await expect(page.getByRole("heading", { name: "Punto de venta" })).toBeVisible();
   return user;
 }
+
+/** Opens the page of the users list that shows this user. */
+export async function openUserPage(page: Page, email: string) {
+  const { data, error } = await db.from("profiles").select("full_name, id").eq("email", email).single();
+  if (error) throw error;
+  const size = 50;
+  for (let number = 1; ; number++) {
+    const from = (number - 1) * size;
+    const rows = await db.from("profiles").select("id").order("full_name").order("id").range(from, from + size - 1);
+    if (!rows.data?.length) throw new Error(`User not listed: ${email}`);
+    if (rows.data.some((row) => row.id === data.id)) {
+      await page.goto(`/users?size=${size}&page=${number}`);
+      return;
+    }
+  }
+}

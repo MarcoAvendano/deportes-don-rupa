@@ -3,15 +3,19 @@ import { Suspense } from "react";
 import { CreateUserDialog, ROLE_LABELS, UserRowActions } from "@/modules/auth";
 import { listUsers, requireAdmin } from "@/modules/auth/server";
 import { PageHeader } from "@/shared/components/page-header";
+import { PageSkeleton } from "@/shared/components/page-skeleton";
+import { Pagination } from "@/shared/components/pagination";
+import { parsePage, parsePageSize } from "@/shared/lib/search";
 import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { PageSkeleton } from "@/shared/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Usuarios" };
 
-async function UsersContent() {
+async function UsersContent({ searchParams }: { searchParams: PageProps<"/users">["searchParams"] }) {
   const currentUser = await requireAdmin();
-  const users = await listUsers();
+  const params = await searchParams;
+  const pageSize = parsePageSize(params.size);
+  const { users, total, page } = await listUsers({ page: parsePage(params.page), pageSize });
   return (
     <>
       <PageHeader title="Usuarios" description="Personas que pueden ingresar al sistema.">
@@ -49,14 +53,15 @@ async function UsersContent() {
           ))}
         </TableBody>
       </Table>
+      <Pagination page={page} pageSize={pageSize} total={total} />
     </>
   );
 }
 
-export default function UsersPage() {
+export default function UsersPage({ searchParams }: PageProps<"/users">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <UsersContent />
+      <UsersContent searchParams={searchParams} />
     </Suspense>
   );
 }
