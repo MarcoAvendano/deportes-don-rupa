@@ -24,10 +24,18 @@ Git already ignores it.
 | `NEXT_PUBLIC_SUPABASE_URL` | `API_URL` | Yes |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` | Yes |
 | `SUPABASE_SECRET_KEY` | `SECRET_KEY` | **No, server only** |
+| `BOOTSTRAP_ADMIN_EMAIL` | Your choice | No |
+| `BOOTSTRAP_ADMIN_PASSWORD` | Your choice, at least 10 characters | No |
+| `BOOTSTRAP_ADMIN_NAME` | Optional, defaults to `Administrador` | No |
+| `NEXT_PUBLIC_STORE_TIME_ZONE` | Optional, defaults to `America/Guayaquil` | Yes |
 
 ```bash
-pnpm dev
+pnpm bootstrap     # creates the first administrator; safe to repeat
+pnpm dev           # http://localhost:3000
 ```
+
+The first login asks for a new password. There is no public sign-up: the
+administrator creates the other users under **Usuarios**.
 
 ## Commands
 
@@ -35,6 +43,7 @@ pnpm dev
 |---|---|
 | `pnpm test` | Unit tests |
 | `pnpm test:db` | Database rules and permissions (pgTAP) |
+| `pnpm test:e2e` | Browser tests; they add data to the local database. First run `pnpm exec playwright install chromium` |
 | `pnpm lint` / `pnpm typecheck` / `pnpm build` | Static checks and production build |
 | `pnpm db:reset` | Recreates the local database. **Deletes local data** |
 | `pnpm db:types` | Regenerates the TypeScript types after a migration |

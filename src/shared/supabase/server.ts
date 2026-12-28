@@ -1,6 +1,8 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
+import { sessionCookieOptions } from "./cookies";
 import type { Database } from "./database.types";
 import { publicEnv } from "./env";
 
@@ -8,7 +10,10 @@ import { publicEnv } from "./env";
 export async function createClient() {
   const { url, publishableKey } = publicEnv();
   const cookieStore = await cookies();
+  // Supabase compares the session expiry with the clock, so it is request work.
+  await io();
   return createServerClient<Database>(url, publishableKey, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {

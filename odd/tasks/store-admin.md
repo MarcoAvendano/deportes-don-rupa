@@ -20,8 +20,8 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - **Out of scope:** electronic invoicing, credit, cash register opening/closing, multiple warehouses, supplier purchases.
 
 ## Tasks
-- [ ] T1 Foundation: Supabase local, shadcn, shared layer, test runners, module boundaries (S1-S3) — inline
-- [ ] T2 Auth: schema, login, roles, bootstrap, user management (S4) — inline
+- [x] T1 Foundation: Supabase local, shadcn, shared layer, test runners, module boundaries (S1-S3) — inline — c713788; unit 16/16, build ok; assessed medium, review not due (under_budget)
+- [x] T2 Auth: schema, login, roles, bootstrap, user management (S4) — inline — RED: pgTAP without migration; GREEN: pgTAP 17/17, e2e 5/5
 - [ ] T3 Customers (S5) — inline
 - [ ] T4 Products: options, variants, images, default SVG (S6, S7) — inline
 - [ ] T5 Inventory: stock, adjustments, movement history (S12) — inline
@@ -46,3 +46,5 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
   > consulta por dudas antes de armar el plan.
 - **L2 (plan approval, verbatim):** "Agrega al plan que el diseno es usando component shadcn y tailwind. ademas la carga de imagenes por producto es opcional, se asigna una imagen por defecto (creala con svg). supuestos: 1. solo admin 2. si 3. si 4. si 5. si 6. si"
 - Forecast: well over 400 authored lines; slice boundary = one task per slice. Publishing strategy is asked only when the user wants to push or open PRs.
+- Environment policy blocks agent access to dotenv files: the variables are documented in README and the user creates the file. Agent checks export the values from `supabase status` in the shell.
+- Next 16 convention: session reads sit in a `<Suspense>` inside each page (not in the shared layout), otherwise sibling navigations block.
