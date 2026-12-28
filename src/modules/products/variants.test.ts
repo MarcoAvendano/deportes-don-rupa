@@ -13,6 +13,7 @@ const saved = (values: Record<string, string>, extra: Partial<VariantRow> = {}):
   price: "20.00",
   cost: "12.00",
   status: "inactive",
+  stock: "",
   images: [{ path: "products/a.png" }],
   values,
   autoName: true,
@@ -54,6 +55,13 @@ describe("deriveSku", () => {
 });
 
 describe("buildVariants", () => {
+  it("never copies initial stock to generated rows, and keeps what was typed", () => {
+    const single = { ...saved({}, { id: undefined }), stock: "9" };
+    expect(buildVariants([talla("31", "32")], [single], defaults).map((row) => row.stock)).toEqual(["", ""]);
+    const typed = { ...saved({ talla: "31" }, { id: undefined }), stock: "5" };
+    expect(buildVariants([talla("31", "32")], [typed], defaults).map((row) => row.stock)).toEqual(["5", ""]);
+  });
+
   it("creates one row per combination with derived data and the defaults", () => {
     const rows = buildVariants([talla("31"), color("Rojo")], [], defaults);
     expect(rows).toMatchObject([

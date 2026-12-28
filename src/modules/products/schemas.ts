@@ -4,6 +4,8 @@ import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, MAX_IMAGES, type ImageType } from ".
 
 export const MAX_VARIANTS = 100;
 export const MAX_OPTIONS = 3;
+/** The limit of a stock adjustment. */
+const MAX_INITIAL_STOCK = 1_000_000;
 
 const text = z.string().trim().normalize("NFC");
 const required = (missing: string, max: number, tooLong: string) => text.min(1, missing).max(max, tooLong);
@@ -14,6 +16,7 @@ const cents = (message: string) => z.number(message).int(message).min(0, message
 const images = z
   .array(z.string().regex(/^products\/[0-9a-f-]{36}\.(png|jpg|webp)$/, "La imagen no es válida."))
   .max(MAX_IMAGES, `Máximo ${MAX_IMAGES} imágenes.`);
+const WHOLE_UNITS = "Ingresa una cantidad entera.";
 const optionValue = required("El valor está vacío.", 40, "El valor es demasiado largo.");
 
 const variant = z.object({
@@ -22,6 +25,13 @@ const variant = z.object({
   name: required("Ingresa el nombre.", 200, "El nombre es demasiado largo."),
   price_cents: cents("Ingresa un precio válido."),
   cost_cents: cents("Ingresa un costo válido."),
+  /** Only for new variants. */
+  initial_stock: z
+    .number(WHOLE_UNITS)
+    .int(WHOLE_UNITS)
+    .min(0, WHOLE_UNITS)
+    .max(MAX_INITIAL_STOCK, "Máximo 1.000.000 de unidades.")
+    .optional(),
   status,
   option_values: z.array(optionValue).max(MAX_OPTIONS),
   images,

@@ -37,13 +37,15 @@ export function StatusSelect({ value, statuses, onChange }: StatusSelectProps) {
   );
 }
 
-type SkuAndMoneyProps = {
+type VariantDataProps = {
   row: VariantRow;
-  errors: Partial<Record<"sku" | "price_cents" | "cost_cents", string>>;
+  /** Current units of a saved variant; null for a new one. */
+  onHand: number | null;
+  errors: Partial<Record<"sku" | "price_cents" | "cost_cents" | "initial_stock", string>>;
   onChange: (changes: Partial<VariantRow>) => void;
 };
 
-export function SkuAndMoneyFields({ row, errors, onChange }: SkuAndMoneyProps) {
+export function VariantDataFields({ row, onHand, errors, onChange }: VariantDataProps) {
   const id = useId();
   return (
     <>
@@ -82,18 +84,36 @@ export function SkuAndMoneyFields({ row, errors, onChange }: SkuAndMoneyProps) {
         required
         autoComplete="off"
       />
+      {onHand === null ? (
+        <TextField
+          id={`${id}-stock`}
+          name="initial_stock"
+          label="Existencias iniciales"
+          hideOptional
+          inputMode="numeric"
+          placeholder="0"
+          value={row.stock}
+          onChange={(event) => onChange({ stock: event.target.value })}
+          error={errors.initial_stock}
+          maxLength={9}
+          autoComplete="off"
+        />
+      ) : (
+        <TextField id={`${id}-stock`} name="on_hand" label="Existencias" hideOptional value={onHand} disabled readOnly />
+      )}
     </>
   );
 }
 
 type VariantFieldsProps = {
   row: VariantRow;
-  errors: Partial<Record<"name" | "sku" | "price_cents" | "cost_cents" | "images", string>>;
+  onHand: number | null;
+  errors: Partial<Record<"name" | "sku" | "price_cents" | "cost_cents" | "initial_stock" | "images", string>>;
   onChange: (changes: Partial<VariantRow>) => void;
   onRemove: () => void;
 };
 
-export function VariantFields({ row, errors, onChange, onRemove }: VariantFieldsProps) {
+export function VariantFields({ row, onHand, errors, onChange, onRemove }: VariantFieldsProps) {
   const id = useId();
   const combination = Object.values(row.values).join(" / ");
   return (
@@ -110,7 +130,7 @@ export function VariantFields({ row, errors, onChange, onRemove }: VariantFields
           <Trash2 /> Quitar
         </Button>
       </div>
-      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <TextField
           id={`${id}-name`}
           name="variant_name"
@@ -122,7 +142,7 @@ export function VariantFields({ row, errors, onChange, onRemove }: VariantFields
           required
           autoComplete="off"
         />
-        <SkuAndMoneyFields row={row} errors={errors} onChange={onChange} />
+        <VariantDataFields row={row} onHand={onHand} errors={errors} onChange={onChange} />
         <StatusSelect value={row.status} statuses={["active", "inactive"]} onChange={(status) => onChange({ status })} />
       </div>
       <ImagePicker

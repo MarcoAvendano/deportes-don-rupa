@@ -12,6 +12,12 @@ describe("saveFailure", () => {
     });
   });
 
+  it("points at the stock of a variant that already existed", () => {
+    expect(saveFailure("initial_stock_not_allowed", "32", payload)).toMatchObject({
+      fieldErrors: { "variants.1.initial_stock": "La variante 32 ya existía. Ajusta sus existencias desde Inventario." },
+    });
+  });
+
   it("points at the variant it names", () => {
     expect(saveFailure("duplicate_variant_sku", "A-2", payload)).toMatchObject({
       fieldErrors: { "variants.1.sku": "Ya existe una variante con el SKU A-2." },

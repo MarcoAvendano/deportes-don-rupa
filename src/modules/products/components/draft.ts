@@ -50,6 +50,7 @@ export function initialDraft(product?: ProductDetail): Draft {
       name: variant.name,
       price: centsToInput(variant.priceCents),
       cost: centsToInput(variant.costCents),
+      stock: "",
       status: variant.status,
       images: variant.images.map((path) => ({ path })),
       values,
@@ -90,6 +91,9 @@ export function rebuild(draft: Draft, changes: Partial<Pick<Draft, "sku" | "opti
 export const filledOptions = (options: EditorOption[]) =>
   options.filter((option) => option.name.trim() || option.values.length);
 
+/** Empty is none; anything but whole units fails validation with the field's message. */
+const parseUnits = (text: string) => (/^\d{0,9}$/.test(text.trim()) ? Number(text) : -1);
+
 /** Images not uploaded yet are sent as `pendingPath`. */
 export function toPayload(draft: Draft, product: ProductDetail | undefined, pendingPath = ""): ProductPayload {
   const options = filledOptions(draft.options);
@@ -111,6 +115,7 @@ export function toPayload(draft: Draft, product: ProductDetail | undefined, pend
       // An invalid amount fails validation with the field's message.
       price_cents: parseMoneyToCents(row.price) ?? -1,
       cost_cents: parseMoneyToCents(row.cost) ?? -1,
+      initial_stock: row.id ? undefined : parseUnits(row.stock),
       status: row.status,
       option_values: withValues.map((option) => row.values[option.key]),
       images: paths(row.images),

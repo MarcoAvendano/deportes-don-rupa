@@ -18,7 +18,7 @@ import { isExcluded, sameCombination, variantCombinations, type Combination } fr
 import { filledOptions, initialDraft, rebuild, toPayload, type Draft } from "./draft";
 import { ImagePicker } from "./image-picker";
 import { OptionFields, type EditorOption } from "./option-fields";
-import { SkuAndMoneyFields, StatusSelect, VariantFields } from "./variant-fields";
+import { VariantDataFields, StatusSelect, VariantFields } from "./variant-fields";
 
 const UPLOAD_ERROR = "No se pudieron subir las imágenes.";
 const PENDING_PATH = "products/00000000-0000-0000-0000-000000000000.png";
@@ -171,8 +171,20 @@ export function ProductEditor({ product }: { product?: ProductDetail }) {
     sku: errors[`variants.${row.key}.sku`],
     price_cents: errors[`variants.${row.key}.price_cents`],
     cost_cents: errors[`variants.${row.key}.cost_cents`],
+    initial_stock: errors[`variants.${row.key}.initial_stock`],
     images: errors[`variants.${row.key}.images`],
   });
+  // From the product, not the draft: the inventory may change it while this form is open.
+  const onHandOf = (row: VariantRow) => product?.variants.find((variant) => variant.id === row.id)?.onHand ?? null;
+  const stockNote = product && (
+    <p className="text-sm text-muted-foreground">
+      Las existencias de una variante guardada no se editan aquí:{" "}
+      <Link href={`/inventory?q=${encodeURIComponent(product.sku)}`} className="underline underline-offset-4">
+        ajústalas en Inventario
+      </Link>
+      .
+    </p>
+  );
   // An error with a field on screen is shown there; otherwise the message goes on top.
   const placed = Object.keys(errors).some(
     (path) => path !== "options" && path !== "variants" && (hasOptions || !/^variants\..*\.name$/.test(path)),
@@ -299,10 +311,12 @@ export function ProductEditor({ product }: { product?: ProductDetail }) {
         </Section>
 
         <Section title={hasOptions ? "Opciones" : "Precio y opciones"}>
+          {!hasOptions && stockNote}
           {!hasOptions && defaultRow && (
-            <div role="group" aria-label="Variante única" className="grid items-start gap-4 sm:grid-cols-3">
-              <SkuAndMoneyFields
+            <div role="group" aria-label="Variante única" className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <VariantDataFields
                 row={defaultRow}
+                onHand={onHandOf(defaultRow)}
                 errors={variantErrors(defaultRow)}
                 onChange={(changes) => changeRow(defaultRow.key, changes)}
               />
@@ -348,10 +362,12 @@ export function ProductEditor({ product }: { product?: ProductDetail }) {
 
         {hasOptions && (
           <Section title={`Variantes (${draft.rows.length})`}>
+            {stockNote}
             {draft.rows.map((row) => (
               <VariantFields
                 key={row.key}
                 row={row}
+                onHand={onHandOf(row)}
                 errors={variantErrors(row)}
                 onChange={(changes) => changeRow(row.key, changes)}
                 onRemove={() => removeRow(row)}

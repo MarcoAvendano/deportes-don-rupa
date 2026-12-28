@@ -58,7 +58,7 @@ export async function getProduct(id: string): Promise<ProductDetail | null> {
       `id, name, sku, description, status, updated_at,
        product_options(id, name, position, product_option_values(id, value, position)),
        product_variants(id, sku, name, price_cents, status, position,
-         variant_costs(cost_cents), variant_option_values(option_id, option_value_id)),
+         variant_costs(cost_cents), inventory_levels(on_hand), variant_option_values(option_id, option_value_id)),
        product_images(variant_id, path, position)`,
     )
     .eq("id", id)
@@ -95,6 +95,7 @@ export async function getProduct(id: string): Promise<ProductDetail | null> {
       name: variant.name,
       priceCents: variant.price_cents,
       costCents: variant.variant_costs?.cost_cents ?? 0,
+      onHand: variant.inventory_levels?.on_hand ?? 0,
       status: variant.status,
       optionValues: data.product_options.map((option) => {
         const link = variant.variant_option_values.find((item) => item.option_id === option.id);

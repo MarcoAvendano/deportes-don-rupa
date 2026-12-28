@@ -1,6 +1,6 @@
 begin;
 \ir helpers/setup.psql
-select plan(60);
+select plan(72);
 
 select tests.create_user('admin@test.dev', 'admin');
 select tests.create_user('seller@test.dev', 'seller');
@@ -209,6 +209,55 @@ select results_eq($$select public, file_size_limit, allowed_mime_types from stor
   where id = 'product-images'$$,
   $$values (true, 5242880::bigint, array['image/png', 'image/jpeg', 'image/webp'])$$,
   'the bucket is public and limited to small raster images');
+
+-- Initial stock ---------------------------------------------------------------
+create function tests.edit_is(p_variants jsonb[]) returns jsonb language sql as $$
+  select public.save_product(tests.product('IS-1', p_variants, array[tests.option('Talla', '31', '32', '33', '34')],
+    jsonb_build_object('id', tests.product_id('IS-1'))))
+$$;
+create function tests.kept_is(p_extra jsonb default '{}') returns jsonb[] language sql as $$
+  select array_agg(tests.variant('IS-1-' || t, array[t],
+    jsonb_build_object('id', tests.variant_id('IS-1-' || t)) || case t when '31' then p_extra else '{}' end) order by t)
+  from unnest(array['31', '32', '33']) t
+$$;
+grant execute on function tests.edit_is(jsonb[]), tests.kept_is(jsonb) to authenticated;
+
+select tests.login('admin@test.dev');
+select lives_ok($$select public.save_product(tests.product('IS-1', array[
+  tests.variant('IS-1-31', '{31}', '{"initial_stock": 7}'), tests.variant('IS-1-32', '{32}', '{"initial_stock": 0}'),
+  tests.variant('IS-1-33', '{33}')], array[tests.option('Talla', '31', '32', '33')]))$$, 'a product with initial stock');
+select results_eq($$select v.sku, l.on_hand, l.reserved from public.inventory_levels l
+  join public.product_variants v on v.id = l.variant_id where v.sku like 'IS-1-%' order by v.sku$$,
+  $$values ('IS-1-31', 7, 0), ('IS-1-32', 0, 0), ('IS-1-33', 0, 0)$$, 'each variant starts with its own stock');
+select results_eq($$select v.sku, m.type::text, m.quantity, m.on_hand_after, m.reason, m.created_by
+  from public.inventory_movements m join public.product_variants v on v.id = m.variant_id where v.sku like 'IS-1-%'$$,
+  $$values ('IS-1-31', 'adjustment', 7, 7, 'Inicial', auth.uid())$$, 'one movement, only where there are units');
+
+select throws_ok($$select tests.edit_is(tests.kept_is('{"initial_stock": 9}'))$$, 'P0001', 'initial_stock_not_allowed',
+  'a saved variant does not take initial stock');
+select lives_ok($$select tests.edit_is(tests.kept_is() || tests.variant('IS-1-34', '{34}', '{"initial_stock": 4}'))$$,
+  'a variant added while editing does');
+select results_eq($$select v.sku, m.quantity, m.reason from public.inventory_movements m
+  join public.product_variants v on v.id = m.variant_id where v.sku like 'IS-1-%' order by v.sku$$,
+  $$values ('IS-1-31', 7, 'Inicial'), ('IS-1-34', 4, 'Inicial')$$, 'and the others keep their stock and history');
+
+-- An archived variant that comes back is new for whoever adds it.
+select public.adjust_stock(tests.variant_id('IS-1-34'), 'count', 0, 'x', gen_random_uuid());
+select tests.edit_is(tests.kept_is());
+select is((select status::text from public.product_variants where sku = 'IS-1-34'), 'archived', 'removed, it is archived');
+select tests.edit_is(tests.kept_is() || tests.variant('IS-1-34', '{34}', '{"initial_stock": 3}'));
+select is((select status || ':' || on_hand from public.product_variants v
+  join public.inventory_levels l on l.variant_id = v.id where v.sku = 'IS-1-34'), 'active:3',
+  'restored by its SKU, it takes initial stock');
+
+select throws_ok($$select public.save_product(tests.product('IS-2', array[tests.variant('IS-2', '{}', '{"initial_stock": -1}')]))$$,
+  'P0001', 'invalid_payload', 'not negative');
+select throws_ok($$select public.save_product(tests.product('IS-2', array[tests.variant('IS-2', '{}', '{"initial_stock": 1.5}')]))$$,
+  'P0001', 'invalid_payload', 'nor fractions');
+select throws_ok($$select public.save_product(tests.product('IS-2', array[tests.variant('IS-2', '{}', '{"initial_stock": 1000001}')]))$$,
+  'P0001', 'invalid_payload', 'nor over the limit of an adjustment');
+select is_empty($$select 1 from public.products where sku = 'IS-2'$$, 'a rejected stock leaves no product behind');
+select tests.logout();
 
 -- Storage forbids direct deletes unless this is set; the policies still apply.
 set local storage.allow_delete_query = 'true';

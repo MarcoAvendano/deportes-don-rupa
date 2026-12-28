@@ -19,6 +19,8 @@ export type VariantRow<Image = ImageItem> = {
   name: string;
   price: string;
   cost: string;
+  /** Initial units; only used while the variant is not saved. */
+  stock: string;
   status: CatalogStatus;
   images: Image[];
   /** One value per option, by option key. */
@@ -63,6 +65,7 @@ export type ProductDetail = {
     name: string;
     priceCents: number;
     costCents: number;
+    onHand: number;
     status: CatalogStatus;
     /** One per option, in the same order. */
     optionValues: string[];

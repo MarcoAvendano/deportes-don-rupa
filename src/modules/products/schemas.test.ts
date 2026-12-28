@@ -70,3 +70,15 @@ describe("imageUploadsSchema", () => {
     expect(imageUploadsSchema.safeParse([]).success).toBe(false);
   });
 });
+
+describe("initial stock", () => {
+  const withStock = (stock: unknown) => ({ ...product, variants: [{ ...variant, initial_stock: stock }] });
+
+  it.each([undefined, 0, 1_000_000])("accepts %j", (stock) => {
+    expect(paths(withStock(stock))).toBeUndefined();
+  });
+
+  it.each([-1, 1.5, 1_000_001, "3"])("rejects %j", (stock) => {
+    expect(paths(withStock(stock))).toEqual(["variants.0.initial_stock"]);
+  });
+});

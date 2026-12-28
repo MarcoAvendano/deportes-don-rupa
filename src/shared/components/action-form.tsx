@@ -74,11 +74,21 @@ type TextFieldProps = ComponentProps<typeof Input> & {
   label: string;
   description?: string;
   multiline?: boolean;
+  /** Leaves out "(opcional)", for a field that explains itself. */
+  hideOptional?: boolean;
   /** For forms that keep their own errors, outside `ActionForm`. */
   error?: string;
 };
 
-export function TextField({ name, label, description, multiline, error: ownError, ...props }: TextFieldProps) {
+export function TextField({
+  name,
+  label,
+  description,
+  multiline,
+  hideOptional,
+  error: ownError,
+  ...props
+}: TextFieldProps) {
   const { fieldErrors } = use(FormContext);
   const error = ownError ?? fieldErrors[name];
   const id = props.id ?? `field-${name}`;
@@ -92,7 +102,7 @@ export function TextField({ name, label, description, multiline, error: ownError
     <Field data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         {label}
-        {!props.required && <span className="font-normal text-muted-foreground">(opcional)</span>}
+        {!props.required && !hideOptional && <span className="font-normal text-muted-foreground">(opcional)</span>}
       </FieldLabel>
       {multiline ? (
         <Textarea {...(props as ComponentProps<typeof Textarea>)} {...shared} />

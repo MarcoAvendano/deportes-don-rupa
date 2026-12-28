@@ -121,6 +121,8 @@ export function buildVariants<Image = ImageItem>(
       name,
       price: defaults.price,
       cost: defaults.cost,
+      // Not a default: copying it would multiply the units.
+      stock: "",
       status: "active",
       images: [],
       values,

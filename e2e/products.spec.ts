@@ -199,3 +199,62 @@ test("changing the filter keeps the page size", async ({ page }) => {
   await expect(page).toHaveURL(/status=archived/);
   await expect(page).toHaveURL(/size=10/);
 });
+
+test("initial stock is loaded while creating, with its movement, and locked afterwards", async ({ page }) => {
+  const admin = await loginAs(page, "admin");
+  await openNewProduct(page);
+  const sku = unique("INI").toUpperCase();
+  const name = `Inicial ${sku}`;
+  await fillProduct(page, name, sku);
+  await fillSingleVariant(page);
+  await page.getByRole("button", { name: "Agregar opción" }).click();
+  await page.getByRole("textbox", { name: "Nombre de la opción" }).fill("Talla");
+  const values = page.getByRole("textbox", { name: "Valores" });
+  for (const value of ["31", "32"]) {
+    await values.fill(value);
+    await values.press("Enter");
+  }
+  const variant = (value: string) => page.getByRole("group", { name: `Variante ${value}`, ...exact });
+  await variant("31").getByLabel("Existencias iniciales").fill("1,5");
+  await page.getByRole("button", { name: "Guardar producto" }).click();
+  await expect(variant("31").getByText("Ingresa una cantidad entera.")).toBeVisible();
+  await variant("31").getByLabel("Existencias iniciales").fill("6");
+  await save(page, name);
+
+  // Saved: shown, but only the inventory changes it.
+  await expect(variant("31").getByRole("textbox", { name: "Existencias", ...exact })).toBeDisabled();
+  await expect(variant("31").getByRole("textbox", { name: "Existencias", ...exact })).toHaveValue("6");
+  await expect(variant("32").getByRole("textbox", { name: "Existencias", ...exact })).toHaveValue("0");
+  await expect(page.getByRole("link", { name: "ajústalas en Inventario" })).toBeVisible();
+
+  // A size added later is new, so it can start with stock.
+  await values.fill("33");
+  await values.press("Enter");
+  await variant("33").getByLabel("Existencias iniciales").fill("2");
+  await page.getByRole("button", { name: "Guardar producto" }).click();
+  await expect(variant("33").getByRole("textbox", { name: "Existencias", ...exact })).toBeDisabled();
+  await expect(variant("33").getByRole("textbox", { name: "Existencias", ...exact })).toHaveValue("2");
+
+  const { data } = await db
+    .from("movement_history")
+    .select("sku, type, quantity, reason, author_name")
+    .ilike("sku", `${sku}-%`)
+    .order("sku");
+  const movement = { type: "adjustment", reason: "Inicial", author_name: admin.email.split("@")[0] };
+  expect(data).toEqual([
+    { sku: `${sku}-31`, quantity: 6, ...movement },
+    { sku: `${sku}-33`, quantity: 2, ...movement },
+  ]);
+});
+
+test("a product without options also takes initial stock", async ({ page }) => {
+  await loginAs(page, "admin");
+  await openNewProduct(page);
+  const sku = unique("INU");
+  await fillProduct(page, `Balón ${sku}`, sku);
+  await fillSingleVariant(page);
+  await page.getByLabel("Existencias iniciales").fill("12");
+  await save(page, `Balón ${sku}`);
+  await expect(page.getByRole("textbox", { name: "Existencias", ...exact })).toHaveValue("12");
+  await expect(page.getByRole("textbox", { name: "Existencias", ...exact })).toBeDisabled();
+});
