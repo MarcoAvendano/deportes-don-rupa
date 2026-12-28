@@ -58,6 +58,8 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
   const [completed, setCompleted] = useState<ConfirmedSale | null>(null);
   const [paying, setPaying] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The cart was sold in a try whose answer got lost, and has changed since. */
+  const [alreadySold, setAlreadySold] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [catalogVersion, setCatalogVersion] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -73,6 +75,7 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
     setCart(emptyCart());
     setCompleted(null);
     setProblem(null);
+    setAlreadySold(false);
     setPaymentError(null);
     setPaying(false);
   }
@@ -190,6 +193,11 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
       setCart((current) => ({ ...current, saleId: null }));
       setProblem(`${error} Puedes guardar o cobrar este carrito como una venta nueva.`);
       await refresh(null);
+    } else if (code === "already_confirmed") {
+      // The id stays: charging this cart again must never make a second sale of it.
+      setPaying(false);
+      setAlreadySold(true);
+      setProblem(error);
     } else if (code === "customer_not_found") {
       setPaying(false);
       setCart((current) => ({ ...current, customer: null }));
@@ -296,12 +304,22 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
             </p>
           )}
           {problem && (
-            <p
+            <div
               role="alert"
               className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
             >
-              {problem}
-            </p>
+              <p>{problem}</p>
+              {alreadySold && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/sales/${cart.saleId}`}>Ver la venta</Link>
+                  </Button>
+                  <Button size="sm" onClick={startOver}>
+                    Empezar una venta nueva
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
           <ProductSearch
             saleId={draftId && cart.saleId === draftId ? draftId : null}

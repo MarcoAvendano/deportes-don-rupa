@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { saleFailure } from "./failures";
+import { isSameSale, type StoredSale } from "./schemas";
 
 describe("saleFailure", () => {
   it("names the product that ran out, with what is left", () => {
@@ -51,5 +52,48 @@ describe("saleFailure for returns", () => {
     for (const code of ["sale_not_confirmed", "item_not_found", "nothing_to_return", "invalid_reason"]) {
       expect(saleFailure(code, null)).toBeTruthy();
     }
+  });
+});
+
+const stored: StoredSale = {
+  customer_id: "c1",
+  discount_type: "percent",
+  discount_value: 1000,
+  payment_method: "cash",
+  received_cents: 5000,
+  transfer_reference: null,
+  sale_items: [
+    { variant_id: "v1", quantity: 2, discount_type: "amount", discount_value: 100 },
+    { variant_id: "v2", quantity: 1, discount_type: null, discount_value: null },
+  ],
+};
+const sale = {
+  id: "s1",
+  customer_id: "c1",
+  discount: { type: "percent" as const, value: 1000 },
+  items: [
+    { variant_id: "v2", quantity: 1, discount: null },
+    { variant_id: "v1", quantity: 2, discount: { type: "amount" as const, value: 100 } },
+  ],
+};
+const payment = { method: "cash" as const, received_cents: 5000, reference: null };
+
+describe("isSameSale", () => {
+  it("accepts an unchanged retry, in any order, with or without payment", () => {
+    expect(isSameSale(stored, sale, payment)).toBe(true);
+    expect(isSameSale(stored, sale)).toBe(true);
+  });
+
+  it.each([
+    ["another customer", { ...sale, customer_id: null }, payment],
+    ["another order discount", { ...sale, discount: null }, payment],
+    ["one item less", { ...sale, items: sale.items.slice(1) }, payment],
+    ["one item more", { ...sale, items: [...sale.items, { variant_id: "v3", quantity: 1, discount: null }] }, payment],
+    ["another quantity", { ...sale, items: [{ ...sale.items[0], quantity: 2 }, sale.items[1]] }, payment],
+    ["another line discount", { ...sale, items: [sale.items[0], { ...sale.items[1], discount: null }] }, payment],
+    ["another amount received", sale, { ...payment, received_cents: 6000 }],
+    ["another method", sale, { method: "transfer" as const, received_cents: null, reference: null }],
+  ])("rejects %s", (_, changedSale, changedPayment) => {
+    expect(isSameSale(stored, changedSale, changedPayment)).toBe(false);
   });
 });

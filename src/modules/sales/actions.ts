@@ -6,9 +6,11 @@ import { failure, success, type ActionResult } from "@/shared/lib/action-result"
 import { containsPattern } from "@/shared/lib/search";
 import { createClient } from "@/shared/supabase/server";
 import { CATALOG_COLUMNS, cartVariants, heldLines, toCartVariant } from "./catalog";
+import { formatCents } from "@/shared/lib/money";
 import { saleFailure } from "./failures";
 import {
   expectedTotalSchema,
+  isSameSale,
   paymentSchema,
   returnSchema,
   saleIdSchema,
@@ -68,18 +70,35 @@ export async function refreshCart(variantIds: string[], saleId: string | null): 
   return cartVariants(await createClient(), ids.data, saleIdSchema.safeParse(saleId).data ?? null);
 }
 
-/** The sale if it was already confirmed: the answer to an earlier try may have been lost. */
-async function confirmedSale(supabase: Client, id: string): Promise<ConfirmedSale | null> {
+/**
+ * The outcome of a request for a sale already confirmed, since the answer to an
+ * earlier try may have been lost. Null when it is not confirmed.
+ */
+async function confirmedSale(
+  supabase: Client,
+  sale: SaleInput,
+  payment?: PaymentInput,
+): Promise<SaleResult<ConfirmedSale> | null> {
   // RLS only returns it to its seller or an administrator.
   const { data, error } = await supabase
     .from("sales")
-    .select("number, total_cents, change_cents")
-    .eq("id", id)
+    .select(
+      "number, total_cents, change_cents, customer_id, discount_type, discount_value, payment_method, received_cents, transfer_reference, sale_items(variant_id, quantity, discount_type, discount_value)",
+    )
+    .eq("id", sale.id)
     // Voided since: it was sold all the same.
     .in("status", ["confirmed", "voided"])
     .maybeSingle();
   if (error) throw new Error("Could not read the sale", { cause: error });
-  return data && { id, number: data.number!, totalCents: data.total_cents, changeCents: data.change_cents };
+  if (!data) return null;
+  if (!isSameSale(data, sale, payment)) {
+    const error = `Este carrito ya se registró como venta #${data.number} por ${formatCents(data.total_cents)}, antes de tus últimos cambios. Los cambios no se cobraron.`;
+    return { ok: false, code: "already_confirmed", error };
+  }
+  return {
+    ok: true,
+    data: { id: sale.id, number: data.number!, totalCents: data.total_cents, changeCents: data.change_cents },
+  };
 }
 
 function rejected(action: string, error: { message: string; details: string; code: string }): SaleResult<never> {
@@ -101,10 +120,10 @@ export async function saveDraft(sale: SaleInput): Promise<SaleResult<{ confirmed
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_sale_draft", { payload: parsed.data });
   if (error) {
-    const confirmed = error.message === "sale_not_draft" ? await confirmedSale(supabase, parsed.data.id) : null;
+    const confirmed = error.message === "sale_not_draft" ? await confirmedSale(supabase, parsed.data) : null;
     if (!confirmed) return rejected("saveDraft", error);
     revalidatePath("/", "layout");
-    return { ok: true, data: { confirmed } };
+    return confirmed.ok ? { ok: true, data: { confirmed: confirmed.data } } : confirmed;
   }
   revalidatePath("/", "layout");
   return { ok: true, data: { confirmed: null } };
@@ -130,10 +149,12 @@ export async function checkout(
   });
   if (error) {
     const confirmed =
-      error.message === "sale_not_draft" ? await confirmedSale(supabase, parsedSale.data!.id) : null;
+      error.message === "sale_not_draft"
+        ? await confirmedSale(supabase, parsedSale.data!, parsedPayment.data!)
+        : null;
     if (!confirmed) return rejected("checkout", error);
     revalidatePath("/", "layout");
-    return { ok: true, data: confirmed };
+    return confirmed;
   }
   revalidatePath("/", "layout");
   const result = data as { id: string; number: number; total_cents: number; change_cents: number | null };

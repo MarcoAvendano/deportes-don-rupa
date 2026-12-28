@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Enums } from "@/shared/supabase/database.types";
 
 const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const discount = z.object({ type: z.enum(["amount", "percent"]), value: cents }).nullable();
@@ -62,3 +63,36 @@ export type VoidInput = z.input<typeof voidSchema>;
 export type ReturnInput = z.input<typeof returnSchema>;
 export type SaleInput = z.input<typeof saleSchema>;
 export type PaymentInput = z.input<typeof paymentSchema>;
+
+type StoredDiscount = { discount_type: Enums<"discount_type"> | null; discount_value: number | null };
+
+export type StoredSale = StoredDiscount & {
+  customer_id: string | null;
+  payment_method: Enums<"payment_method"> | null;
+  received_cents: number | null;
+  transfer_reference: string | null;
+  sale_items: (StoredDiscount & { variant_id: string; quantity: number })[];
+};
+
+const sameDiscount = (stored: StoredDiscount, sent: SaleInput["discount"]) =>
+  stored.discount_type === (sent?.type ?? null) && stored.discount_value === (sent?.value ?? null);
+
+/**
+ * Whether a request repeats a sale already confirmed. Only then is that sale its
+ * answer: with any change, calling it done would leave the change uncharged.
+ */
+export function isSameSale(stored: StoredSale, sale: SaleInput, payment?: PaymentInput): boolean {
+  return (
+    stored.customer_id === sale.customer_id &&
+    sameDiscount(stored, sale.discount) &&
+    stored.sale_items.length === sale.items.length &&
+    sale.items.every((item) => {
+      const line = stored.sale_items.find((other) => other.variant_id === item.variant_id);
+      return line?.quantity === item.quantity && sameDiscount(line, item.discount);
+    }) &&
+    (!payment ||
+      (stored.payment_method === payment.method &&
+        stored.received_cents === payment.received_cents &&
+        stored.transfer_reference === payment.reference))
+  );
+}

@@ -324,6 +324,43 @@ test("retrying after a lost response does not sell twice", async ({ page }) => {
   expect(await levelOf(item.variantId)).toEqual({ on_hand: 2, reserved: 0 });
 });
 
+test("changing the cart after a lost response never passes for the sale already made", async ({ page }) => {
+  const item = await seedStock(admin, "EDT", 100, 5);
+  await loginAs(page, "seller");
+  await addProduct(page, item.sku);
+
+  let lost = false;
+  await page.route("**/pos", async (route) => {
+    if (lost || !route.request().headers()["next-action"] || !route.request().postData()?.includes("received_cents")) {
+      return route.fallback();
+    }
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+  await payExactCash(page);
+  await expect(page.getByRole("dialog", { name: "Cobrar" }).getByRole("alert")).toContainText("No hubo respuesta");
+  await page.keyboard.press("Escape");
+  await page.getByLabel(`Cantidad de ${item.name}`).fill("3");
+  await payExactCash(page);
+
+  const { number } = await saleOf(item.variantId);
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText(`ya se registró como venta #${number}`);
+  await expect(page.getByLabel(`Cantidad de ${item.name}`)).toHaveValue("3");
+  expect(await levelOf(item.variantId)).toEqual({ on_hand: 4, reserved: 0 });
+
+  // Saving it as a draft is not an answer either.
+  await page.getByRole("button", { name: "Guardar borrador" }).click();
+  await expect(alert).toContainText(`ya se registró como venta #${number}`);
+  await expect(alert.getByRole("link", { name: "Ver la venta" })).toBeVisible();
+  await alert.getByRole("button", { name: "Empezar una venta nueva" }).click();
+  await addProduct(page, item.sku);
+  await payExactCash(page);
+  await expect(page.getByRole("heading", { name: /registrada/ })).toBeVisible();
+  expect(await levelOf(item.variantId)).toEqual({ on_hand: 3, reserved: 0 });
+});
+
 test("the point of sale works on a phone", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
