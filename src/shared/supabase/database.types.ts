@@ -227,6 +227,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sale_item_costs": {
+                  Row: {
+                    "is_estimated": boolean,"sale_item_id": string,"unit_cost_cents": number,"vat_bp": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "is_estimated"?: boolean,"sale_item_id": string,"unit_cost_cents": number,"vat_bp"?: number
+                  }
+                  Update: {
+                    "is_estimated"?: boolean,"sale_item_id"?: string,"unit_cost_cents"?: number,"vat_bp"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_item_costs_sale_item_id_fkey"
+      columns: ["sale_item_id"]
+isOneToOne: true
+      referencedRelation: "sale_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sale_items": {
                   Row: {
                     "discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"refunded_cents": number,"returned_quantity": number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
@@ -487,6 +507,21 @@ isOneToOne: false
                            },
 "checkout_sale":
 { Args: { "expected_total_cents": number,"payload": Json,"payment": Json }; Returns: Json
+                           },
+"report_inventory":
+{ Args: { "p_idle_days": number }; Returns: Json
+                           },
+"report_latest_sales":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"report_leaks":
+{ Args: { "p_from": string,"p_time_zone": string,"p_to": string }; Returns: Json
+                           },
+"report_overview":
+{ Args: { "p_from": string,"p_time_zone": string,"p_to": string }; Returns: Json
+                           },
+"report_products":
+{ Args: { "p_from": string,"p_time_zone": string,"p_to": string }; Returns: Json
                            },
 "return_sale_items":
 { Args: { "items": Json,"p_reason": string,"p_refund_method": Database["public"]['Enums']["payment_method"],"p_return_id": string,"p_sale_id": string }; Returns: Json
