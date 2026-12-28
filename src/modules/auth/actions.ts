@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { failure, invalidInput, success, type ActionResult } from "@/shared/lib/action-result";
 import { createAdminClient } from "@/shared/supabase/admin";
 import { createClient } from "@/shared/supabase/server";
+import { signInWithPassword } from "@/shared/supabase/sign-in";
 import { getSession, requireAdmin } from "./queries";
 import {
   changePasswordSchema,
@@ -21,12 +22,18 @@ export async function login(formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalidInput(parsed.error);
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await signInWithPassword(parsed.data);
   if (error) {
     if (error.status === 429) return failure(TOO_MANY_ATTEMPTS);
     if (error.code !== "invalid_credentials") console.error("login failed", error.code);
     return failure("Correo o contraseña incorrectos.");
+  }
+
+  const supabase = await createClient();
+  const { error: sessionError } = await supabase.auth.setSession(data.session);
+  if (sessionError) {
+    console.error("login session failed", sessionError.code);
+    return failure(GENERIC_ERROR);
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -60,8 +67,7 @@ export async function changePassword(formData: FormData): Promise<ActionResult> 
   const parsed = changePasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalidInput(parsed.error);
 
-  const supabase = await createClient();
-  const { error: signInError } = await supabase.auth.signInWithPassword({
+  const { error: signInError } = await signInWithPassword({
     email: session.email,
     password: parsed.data.current_password,
   });
@@ -72,6 +78,7 @@ export async function changePassword(formData: FormData): Promise<ActionResult> 
     return failure(GENERIC_ERROR);
   }
 
+  const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     console.error("changePassword failed", error.code);

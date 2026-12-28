@@ -48,6 +48,10 @@ administrator creates the other users under **Usuarios**.
 | `pnpm db:reset` | Recreates the local database. **Deletes local data** |
 | `pnpm db:types` | Regenerates the TypeScript types after a migration |
 
+## Publish the development environment
+
+See [docs/development-environment.md](docs/development-environment.md).
+
 ## Structure
 
 ```
