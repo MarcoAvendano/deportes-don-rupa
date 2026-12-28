@@ -216,8 +216,7 @@ test("initial stock is loaded while creating, with its movement, and locked afte
   }
   const variant = (value: string) => page.getByRole("group", { name: `Variante ${value}`, ...exact });
   await variant("31").getByLabel("Existencias iniciales").fill("1,5");
-  await page.getByRole("button", { name: "Guardar producto" }).click();
-  await expect(variant("31").getByText("Ingresa una cantidad entera.")).toBeVisible();
+  await expect(variant("31").getByLabel("Existencias iniciales")).toHaveValue("");
   await variant("31").getByLabel("Existencias iniciales").fill("6");
   await save(page, name);
 

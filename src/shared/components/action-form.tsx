@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
+import { NumberInput } from "./number-input";
 
 type FormState = { pending: boolean; fieldErrors: Record<string, string> };
 
@@ -80,39 +81,51 @@ type TextFieldProps = ComponentProps<typeof Input> & {
   error?: string;
 };
 
-export function TextField({
-  name,
-  label,
-  description,
-  multiline,
-  hideOptional,
-  error: ownError,
-  ...props
-}: TextFieldProps) {
+type FieldFrameProps = Pick<TextFieldProps, "name" | "label" | "description" | "hideOptional" | "error" | "required"> & {
+  id?: string;
+  children: (control: { id: string; name: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
+};
+
+/** The label, description and error around a control. */
+function FieldFrame({ name, label, description, hideOptional, error: ownError, required, children, ...props }: FieldFrameProps) {
   const { fieldErrors } = use(FormContext);
   const error = ownError ?? fieldErrors[name];
   const id = props.id ?? `field-${name}`;
-  const shared = {
-    id,
-    name,
-    "aria-invalid": Boolean(error),
-    "aria-describedby": error ? `${id}-error` : undefined,
-  };
   return (
     <Field data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         {label}
-        {!props.required && !hideOptional && <span className="font-normal text-muted-foreground">(opcional)</span>}
+        {!required && !hideOptional && <span className="font-normal text-muted-foreground">(opcional)</span>}
       </FieldLabel>
-      {multiline ? (
-        <Textarea {...(props as ComponentProps<typeof Textarea>)} {...shared} />
-      ) : (
-        <Input {...props} {...shared} />
-      )}
+      {children({ id, name, "aria-invalid": Boolean(error), "aria-describedby": error ? `${id}-error` : undefined })}
       {description && <FieldDescription>{description}</FieldDescription>}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   );
+}
+
+export function TextField({ label, description, multiline, hideOptional, error, ...props }: TextFieldProps) {
+  const frame = { id: props.id, name: props.name, required: props.required, label, description, hideOptional, error };
+  return (
+    <FieldFrame {...frame}>
+      {(control) =>
+        multiline ? (
+          <Textarea {...(props as ComponentProps<typeof Textarea>)} {...control} />
+        ) : (
+          <Input {...props} {...control} />
+        )
+      }
+    </FieldFrame>
+  );
+}
+
+type NumberFieldProps = Omit<ComponentProps<typeof NumberInput>, "name"> &
+  Pick<TextFieldProps, "name" | "label" | "description" | "hideOptional" | "error">;
+
+/** Like `TextField`, for an amount or a number of units. */
+export function NumberField({ label, description, hideOptional, error, ...props }: NumberFieldProps) {
+  const frame = { id: props.id, name: props.name, required: props.required, label, description, hideOptional, error };
+  return <FieldFrame {...frame}>{(control) => <NumberInput {...props} {...control} />}</FieldFrame>;
 }
 
 export function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {

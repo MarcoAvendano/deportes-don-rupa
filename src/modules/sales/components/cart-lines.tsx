@@ -2,9 +2,9 @@
 
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { ProductImage } from "@/modules/products";
+import { NumberInput } from "@/shared/components/number-input";
 import { formatCents } from "@/shared/lib/money";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
 import type { CartVariant } from "../types";
 import { DiscountInput, type DiscountDraft } from "./discount-input";
 
@@ -75,18 +75,15 @@ export function CartLines({ lines, onChange, onRemove }: CartLinesProps) {
                 >
                   <Minus />
                 </Button>
-                <Input
+                <NumberInput
+                  kind="units"
                   aria-label={`Cantidad de ${name}`}
                   aria-invalid={Boolean(problem)}
                   value={quantity || ""}
-                  onChange={(change) =>
-                    onChange(variant.variantId, {
-                      quantity: Math.min(Number(change.target.value.replace(/\D/g, "")), 10_000),
-                    })
+                  onValueChange={(text) =>
+                    onChange(variant.variantId, { quantity: Math.min(Number(text), 10_000) })
                   }
                   onBlur={() => quantity < 1 && onChange(variant.variantId, { quantity: 1 })}
-                  inputMode="numeric"
-                  autoComplete="off"
                   className="h-7 w-14 text-center tabular-nums"
                 />
                 <Button

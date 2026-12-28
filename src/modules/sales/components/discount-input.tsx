@@ -1,7 +1,7 @@
 "use client";
 
+import { NumberInput } from "@/shared/components/number-input";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
 import type { Discount } from "../totals";
 
 export type DiscountDraft = { type: Discount["type"]; text: string };
@@ -42,15 +42,14 @@ export function DiscountInput({ label, value, onChange, invalid, caption = "Desc
           </Button>
         ))}
       </div>
-      <Input
+      <NumberInput
+        kind="decimal"
         aria-label={label}
         aria-invalid={invalid}
         value={value.text}
-        onChange={(event) => onChange({ ...value, text: event.target.value })}
-        inputMode="decimal"
+        onValueChange={(text) => onChange({ ...value, text })}
         maxLength={12}
         placeholder="0"
-        autoComplete="off"
         className="h-7 w-20 text-right tabular-nums"
       />
     </div>

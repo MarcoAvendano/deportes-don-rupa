@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { NumberInput } from "@/shared/components/number-input";
 import { centsToInput, formatCents, parseMoneyToCents } from "@/shared/lib/money";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -54,13 +55,12 @@ function PaymentForm({ totalCents, pending, error, onConfirm }: Omit<PaymentDial
           <Field>
             <FieldLabel htmlFor="payment-received">Monto recibido</FieldLabel>
             <div className="flex gap-2">
-              <Input
+              <NumberInput
+                kind="decimal"
                 id="payment-received"
                 value={received}
-                onChange={(change) => setReceived(change.target.value)}
-                inputMode="decimal"
+                onValueChange={setReceived}
                 maxLength={12}
-                autoComplete="off"
                 autoFocus
                 className="h-10 text-right text-lg tabular-nums"
               />

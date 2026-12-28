@@ -2,6 +2,7 @@
 
 import { Ban, Undo2 } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
+import { NumberInput } from "@/shared/components/number-input";
 import { formatCents } from "@/shared/lib/money";
 import { uuidv4 } from "@/shared/lib/uuid";
 import {
@@ -14,7 +15,6 @@ import {
 } from "@/shared/ui/alert-dialog";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
 import { returnItems, voidSale } from "../actions";
 import { refundFor } from "../returns";
 import type { SaleDetail } from "../types";
@@ -66,17 +66,16 @@ function ReturnBody({ sale, returnId, onDone }: DialogBodyProps) {
                   {item.sku} · quedan {left(item)} de {item.quantity}
                 </span>
               </label>
-              <Input
+              <NumberInput
+                kind="units"
                 id={`return-${item.id}`}
                 aria-label={`Unidades a devolver de ${name}`}
                 aria-invalid={refundCents === null}
                 aria-describedby={`return-${item.id}-refund`}
                 value={quantities[item.id] ?? ""}
-                onChange={(change) => setQuantities((current) => ({ ...current, [item.id]: change.target.value }))}
+                onValueChange={(text) => setQuantities((current) => ({ ...current, [item.id]: text }))}
                 placeholder="0"
-                inputMode="numeric"
                 maxLength={5}
-                autoComplete="off"
                 className="w-20 text-right tabular-nums"
               />
               <p id={`return-${item.id}-refund`} className="col-span-2 text-right text-xs tabular-nums">

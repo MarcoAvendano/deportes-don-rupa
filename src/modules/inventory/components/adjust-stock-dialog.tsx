@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState, type ReactElement } from "react";
-import { ActionForm, SubmitButton, TextField } from "@/shared/components/action-form";
+import { ActionForm, NumberField, SubmitButton, TextField } from "@/shared/components/action-form";
 import { uuidv4 } from "@/shared/lib/uuid";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/field";
@@ -56,15 +56,14 @@ function AdjustStockForm({ item, requestId, onSaved }: FormProps) {
           ))}
         </RadioGroup>
       </FieldSet>
-      <TextField
+      <NumberField
+        kind="units"
         name="quantity"
         label={MODES.find((option) => option.value === mode)!.quantityLabel}
         value={quantity}
-        onChange={(event) => setQuantity(event.target.value)}
-        inputMode="numeric"
+        onValueChange={setQuantity}
         maxLength={7}
         required
-        autoComplete="off"
       />
       <p role="status" className="text-sm">
         {preview?.problem === "insufficient_stock" ? (

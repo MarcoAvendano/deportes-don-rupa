@@ -1,7 +1,8 @@
 import { publicEnv } from "@/shared/supabase/env";
 
 export const PRODUCT_IMAGE_BUCKET = "product-images";
-export const PRODUCT_PLACEHOLDER = "/images/product-placeholder.svg";
+export const PRODUCT_PLACEHOLDER = "/images/shoes-placeholder.svg";
+// export const PRODUCT_PLACEHOLDER = "/images/product-placeholder.svg";
 export const MAX_IMAGES = 2;
 /** Must match the bucket limits in the products migration. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

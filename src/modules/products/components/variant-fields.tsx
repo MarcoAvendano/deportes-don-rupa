@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useId } from "react";
-import { TextField } from "@/shared/components/action-form";
+import { NumberField, TextField } from "@/shared/components/action-form";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldLabel } from "@/shared/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
@@ -60,43 +60,40 @@ export function VariantDataFields({ row, onHand, errors, onChange }: VariantData
         required
         autoComplete="off"
       />
-      <TextField
+      <NumberField
         id={`${id}-price`}
         name="price"
         label="Precio (IVA incluido)"
-        inputMode="decimal"
+        kind="decimal"
         placeholder="0.00"
         value={row.price}
-        onChange={(event) => onChange({ price: event.target.value })}
+        onValueChange={(price) => onChange({ price })}
         error={errors.price_cents}
         required
-        autoComplete="off"
       />
-      <TextField
+      <NumberField
         id={`${id}-cost`}
         name="cost"
         label="Costo"
-        inputMode="decimal"
+        kind="decimal"
         placeholder="0.00"
         value={row.cost}
-        onChange={(event) => onChange({ cost: event.target.value })}
+        onValueChange={(cost) => onChange({ cost })}
         error={errors.cost_cents}
         required
-        autoComplete="off"
       />
       {onHand === null ? (
-        <TextField
+        <NumberField
           id={`${id}-stock`}
           name="initial_stock"
           label="Existencias iniciales"
           hideOptional
-          inputMode="numeric"
+          kind="units"
           placeholder="0"
           value={row.stock}
-          onChange={(event) => onChange({ stock: event.target.value })}
+          onValueChange={(stock) => onChange({ stock })}
           error={errors.initial_stock}
           maxLength={9}
-          autoComplete="off"
         />
       ) : (
         <TextField id={`${id}-stock`} name="on_hand" label="Existencias" hideOptional value={onHand} disabled readOnly />
