@@ -105,7 +105,15 @@ async function MovementsContent({
                   {formatQuantity(movement.quantity)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{movement.onHandAfter}</TableCell>
-                <TableCell className="min-w-36 break-words whitespace-normal">{movement.reason ?? "—"}</TableCell>
+                <TableCell className="min-w-36 break-words whitespace-normal">
+                  {movement.sale ? (
+                    <Link href={`/sales/${movement.sale.id}`} className="underline underline-offset-4">
+                      Venta #{movement.sale.number}
+                    </Link>
+                  ) : (
+                    (movement.reason ?? "—")
+                  )}
+                </TableCell>
                 <TableCell>{movement.authorName}</TableCell>
               </TableRow>
             ))}

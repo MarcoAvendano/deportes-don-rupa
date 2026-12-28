@@ -128,3 +128,17 @@
     @apply font-sans;
   }
 }
+
+/* A printed page is only as long as its content, on white. */
+@media print {
+  html,
+  body,
+  [data-slot="sidebar-wrapper"] {
+    height: auto;
+    min-height: 0;
+    background: white;
+  }
+  [data-sonner-toaster] {
+    display: none;
+  }
+}

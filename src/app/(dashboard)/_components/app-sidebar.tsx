@@ -1,6 +1,6 @@
 "use client";
 
-import { Contact, History, KeyRound, LogOut, Package, Users, Warehouse } from "lucide-react";
+import { Contact, History, KeyRound, LogOut, Package, ReceiptText, ShoppingCart, Users, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout, ROLE_LABELS, type CurrentUser } from "@/modules/auth";
@@ -13,10 +13,29 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
   useSidebar,
 } from "@/shared/ui/sidebar";
 
+/** A printable ticket is shown without any menu. */
+const isBare = (pathname: string) => pathname.endsWith("/receipt");
+
+export function MobileHeaderBar() {
+  return (
+    <div className="flex h-12 items-center border-b px-4 md:hidden print:hidden">
+      <SidebarTrigger aria-label="Abrir menú" />
+      <span className="ml-2 font-medium">Deportes Don Rupa</span>
+    </div>
+  );
+}
+
+export function MobileHeader() {
+  return isBare(usePathname()) ? null : <MobileHeaderBar />;
+}
+
 const NAV_ITEMS = [
+  { href: "/pos", label: "Punto de venta", icon: ShoppingCart, adminOnly: false },
+  { href: "/sales", label: "Ventas", icon: ReceiptText, adminOnly: false },
   { href: "/products", label: "Productos", icon: Package, adminOnly: true },
   { href: "/inventory", label: "Inventario", icon: Warehouse, adminOnly: true },
   { href: "/inventory/movements", label: "Movimientos", icon: History, adminOnly: true },
@@ -32,6 +51,7 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
   const active = items
     .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
+  if (isBare(pathname)) return null;
 
   return (
     <Sidebar className="print:hidden">

@@ -101,7 +101,7 @@ export async function listMovements({
   let query = supabase
     .from("movement_history")
     .select(
-      "id, variant_id, product_name, variant_name, sku, type, quantity, on_hand_after, reason, author_name, created_at",
+      "id, variant_id, product_name, variant_name, sku, type, quantity, on_hand_after, reason, author_name, created_at, sale_id, sale_number",
       { count: "exact" },
     );
   if (q) query = query.ilike("search_text", containsPattern(q));
@@ -126,6 +126,7 @@ export async function listMovements({
     reason: row.reason,
     authorName: row.author_name!,
     createdAt: row.created_at!,
+    sale: row.sale_id ? { id: row.sale_id, number: row.sale_number! } : null,
   }));
   return { movements, total: count ?? movements.length, page };
 }

@@ -42,6 +42,8 @@ export type Movement = {
   reason: string | null;
   authorName: string;
   createdAt: string;
+  /** The sale that moved the stock, if one did. */
+  sale: { id: string; number: number } | null;
 };
 
 export type StockPage = {
