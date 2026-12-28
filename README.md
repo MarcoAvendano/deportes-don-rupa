@@ -1,7 +1,8 @@
 # Deportes Don Rupa
 
 Sales and inventory administration for one store: users, customers, products
-with variants, point of sale, inventory and movement history.
+with variants, point of sale, inventory and movement history, and an
+administrator dashboard of sales, costs and profit margins.
 
 Next.js 16 · Supabase (Postgres, Auth, Storage) · shadcn/ui · Tailwind CSS 4
 

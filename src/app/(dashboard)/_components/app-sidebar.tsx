@@ -4,6 +4,7 @@ import {
   Contact,
   History,
   KeyRound,
+  LayoutDashboard,
   LogOut,
   Package,
   ReceiptText,
@@ -45,6 +46,7 @@ export function MobileHeader() {
 }
 
 const NAV_ITEMS = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, adminOnly: true },
   {
     href: "/pos",
     label: "Punto de venta",
