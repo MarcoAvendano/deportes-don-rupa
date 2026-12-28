@@ -35,9 +35,9 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - [x] T3 Customers (S5) — worker (context backstop) — 88ced90; pgTAP 46, unit 49, e2e 9
 - [x] T4 Products: options, variants, images, default SVG (S6, S7) — worker — bf3447e; pgTAP 105, unit 72, e2e 17
 - [x] T5 Inventory: stock, adjustments, movement history (S12) — worker — af610ce; pgTAP 173, unit 85, e2e 23
-- [x] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — worker — 88f1a48; pgTAP 275, unit 100, e2e 37 incl. concurrent checkouts
-- [ ] T7 Voids and partial returns (S11) — worker
-- [ ] T8 Development environment: config and guide for Vercel + Supabase (S2) — inline; deploying needs the user's accounts and authorization
+- [x] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — worker — b5c2cc7 (schema), 2418545 (screens); pgTAP 275, unit 100, e2e 37 incl. concurrent checkouts
+- [x] T7 Voids and partial returns (S11) — worker — 22d11df (schema), a946a12 (screens), 746150f + 259251d + 09a640e (review corrections); pgTAP 385, unit 119
+- [x] T8 Development environment: config and guide for Vercel + Supabase (S2) — inline — 02c6069; `docs/development-environment.md`. Not deployed: needs the user's accounts and authorization
 
 ## Log
 - **L1 (original request, verbatim):**
@@ -67,3 +67,9 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - T5/T6 seam: `inventory_movements` has no link to its sale yet; T6 adds `sale_id` and extends `private.move_stock`. T6 also covers concurrent sales, which pgTAP cannot.
 - T5 native review (`review-b3bab0e8cdc046e4`): approved, 5 advisory. The version fix edited an applied migration on purpose: the only existing database got the function by hand. R4-002 (a retried stock adjustment can apply twice) goes to T7. Pending: R3-002 (backfill of old variants not covered by a test).
 - T6 parent review: the printed page now measures the ticket (`@page` cannot be `80mm auto`), proven on the PDF.
+- T6 was committed once and then split, contents identical, because it exceeded the native review budget: b5c2cc7 (schema) and 2418545 (screens). `backup/store-admin-t6` keeps the original commit.
+- T6 native reviews: schema `review-c36546d1053e87d5` approved; screens `review-85d890b06b405f11` found a real defect (after a lost answer, an edited cart was reported as the sale already made, so the additions went uncharged). Corrected with RED/GREEN, validated and approved.
+- T7 native reviews: schema `review-50959e56e922d0c8` found the same defect in stock adjustments, corrected and approved; screens `review-5c6a2a9ad4fff989` approved; the same rule was then applied to returns, `review-d6ad78ab04ab2175` approved. T8 login `review-87f66d777fd7631f` approved.
+- `supabase db diff` reports no difference between the migrations from scratch and the local database.
+- Open, not blocking: orphan images when a product form is abandoned; unit tests for the product editor draft; no backfill test for `inventory_levels`; closing and reopening a dialog after a lost answer starts a new request.
+- Final verification on the last commit: e2e 50/50, unit 119/119, pgTAP 385/385, lint, typecheck and build clean. Next step for the user: clean the local test data and decide whether to publish.

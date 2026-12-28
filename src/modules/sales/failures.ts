@@ -22,7 +22,7 @@ export function saleFailure(code: string, detail: string | null): string | null 
       return `No hay suficientes unidades de ${name} (${sku}): disponibles, ${available}.`;
     }
     case "request_already_applied":
-      return `La devolución anterior sí se registró, con un reembolso de ${formatCents(Number(detail))}. Tus cambios no se aplicaron: cierra esta ventana y revisa la venta.`;
+      return `El reembolso anterior sí se registró, por ${formatCents(Number(detail))}. Tus cambios no se aplicaron: cierra esta ventana y revisa la venta.`;
     case "excess_quantity": {
       const { name, returnable } = JSON.parse(detail!) as { name: string; returnable: number };
       return `No se pueden devolver tantas unidades de ${name}: quedan ${returnable} por devolver.`;

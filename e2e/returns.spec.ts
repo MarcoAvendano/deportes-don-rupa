@@ -168,7 +168,7 @@ test("changing a return after a lost response is not taken for the first one", a
   await expect(dialog.getByRole("alert")).toContainText("No hubo respuesta");
   await units.fill("2");
   await dialog.getByRole("button", { name: "Registrar devolución" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("La devolución anterior sí se registró");
+  await expect(dialog.getByRole("alert")).toContainText("El reembolso anterior sí se registró");
   expect(await returnsOf(sale.id)).toHaveLength(1);
 });
 

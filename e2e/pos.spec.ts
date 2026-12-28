@@ -97,6 +97,11 @@ test("a cash sale with discounts gives change, lowers the stock and prints its n
   await expect(ticket.getByRole("link", { name: "Punto de venta" })).toHaveCount(0);
   await ticket.emulateMedia({ media: "print" });
   await expect(ticket.getByRole("button", { name: "Imprimir" })).toBeHidden();
+  // The paper is measured once the page is interactive.
+  await ticket.waitForFunction(() => {
+    const rule = [...document.querySelectorAll("style")].find((style) => style.textContent!.includes("@page"));
+    return rule && !rule.textContent!.includes("297mm");
+  });
   // One page as wide as the roll and as long as the ticket.
   const pdf = (await ticket.pdf({ preferCSSPageSize: true })).toString("latin1");
   const pages = [...pdf.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
