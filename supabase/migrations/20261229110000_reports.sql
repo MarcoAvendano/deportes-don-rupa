@@ -161,7 +161,6 @@ begin
       join public.product_variants v on v.id = l.variant_id
     where l.has_cost
     group by v.id
-    having sum(l.units) > 0
   ),
   products as (
     select p.id, p.name, sum(v.units) as units, sum(v.sales) as sales, sum(v.cost) as cost,
@@ -170,6 +169,8 @@ begin
     from variants v
     join public.products p on p.id = v.product_id
     group by p.id
+    -- Checked on the whole product: a variant that only came back still subtracts from it.
+    having sum(v.units) > 0
   ),
   ranked as (
     select sales - cost as profit,
@@ -241,7 +242,7 @@ begin
   return v_result;
 end $$;
 
--- Idle: in stock for at least `p_idle_days` and not sold in that time.
+-- Idle: in stock without a break for at least `p_idle_days` and not sold in that time.
 create function public.report_inventory(p_idle_days integer) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -260,8 +261,13 @@ begin
       private.without_vat(l.on_hand::numeric * coalesce(c.cost_cents, 0), private.vat_bp()) as cost,
       private.without_vat(l.on_hand::numeric * v.price_cents, private.vat_bp()) as retail,
       sold.last_sale_at,
-      coalesce(sold.last_sale_at < v_since, true) and exists (
-        select 1 from public.inventory_movements m where m.variant_id = v.id and m.created_at < v_since
+      coalesce(sold.last_sale_at < v_since, true) and coalesce((
+        select m.on_hand_after > 0 from public.inventory_movements m
+        where m.variant_id = v.id and m.created_at < v_since
+        order by m.created_at desc, m.id desc limit 1
+      ), false) and not exists (
+        select 1 from public.inventory_movements m
+        where m.variant_id = v.id and m.created_at >= v_since and m.on_hand_after = 0
       ) as is_idle
     from public.inventory_levels l
     join public.product_variants v on v.id = l.variant_id

@@ -34,7 +34,7 @@ export function PeriodFilter({ period, idle }: { period: Period; idle?: string }
           ))}
         </nav>
         {/* The key refreshes the inputs when another period is chosen. */}
-        <Form key={`${period.from}:${period.to}`} action="/dashboard" className="flex flex-wrap items-end gap-2">
+        <Form key={`${period.from}:${period.to}:${period.rejected}`} action="/dashboard" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="period" value="custom" />
           {idle && <input type="hidden" name="idle" value={idle} />}
           {(
@@ -53,6 +53,12 @@ export function PeriodFilter({ period, idle }: { period: Period; idle?: string }
           </Button>
         </Form>
       </div>
+      {period.rejected && (
+        <p role="alert" className="text-sm text-destructive">
+          El rango elegido no es válido: “Desde” no puede ser posterior a “Hasta” y el máximo es de 3 años. Se muestran
+          los últimos 30 días.
+        </p>
+      )}
       <p className="text-sm font-medium" data-testid="period-range">
         {period.from === period.to ? formatDay(period.from) : `${formatDay(period.from)} – ${formatDay(period.to)}`}
       </p>

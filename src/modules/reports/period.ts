@@ -2,7 +2,13 @@ export const PERIOD_KEYS = ["today", "7d", "30d", "month", "custom"] as const;
 export type PeriodKey = (typeof PERIOD_KEYS)[number];
 
 /** Calendar days of the store, both included, as `YYYY-MM-DD`. */
-export type Period = { key: PeriodKey; from: string; to: string };
+export type Period = {
+  key: PeriodKey;
+  from: string;
+  to: string;
+  /** Somebody chose a range that cannot be used, so this is not what they asked for. */
+  rejected?: true;
+};
 
 /** The most days `from` and `to` can be apart; the database refuses more. */
 const MAX_SPAN = 1100;
@@ -49,7 +55,7 @@ export function parsePeriod(
         const span = daysIn({ from: range.from, to: range.to }) - 1;
         if (span >= 0 && span <= MAX_SPAN) return { key: "custom", from: range.from, to: range.to };
       }
-      break;
+      return { key: "30d", from: last(30), to, rejected: true };
     }
   }
   return { key: "30d", from: last(30), to };

@@ -200,9 +200,15 @@ test("the period is chosen in the page and kept in the URL", async ({ page }) =>
     await expect(page.getByText(message)).toBeVisible();
   }
 
-  // A reversed range is not used.
-  await page.goto("/dashboard?period=custom&from=2026-02-03&to=2026-01-05");
+  // A reversed range is not used, and the page says so.
+  await page.goto("/dashboard");
+  await expect(page.getByText("El rango elegido no es válido")).toHaveCount(0);
+  await page.getByLabel("Desde").fill("2026-02-03");
+  await page.getByLabel("Hasta").fill("2026-01-05");
+  await page.getByRole("button", { name: "Aplicar" }).click();
+  await expect(page.getByText("El rango elegido no es válido")).toBeVisible();
   await expect(current).toHaveText("30 días");
+  await expect(page.getByLabel("Desde")).not.toHaveValue("2026-02-03");
   await expect(page.getByTestId("period-range")).not.toContainText("5 ene");
 });
 

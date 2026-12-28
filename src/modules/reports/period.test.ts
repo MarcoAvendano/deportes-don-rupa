@@ -51,6 +51,13 @@ describe("parsePeriod", () => {
     ["year zero", { period: "custom", from: "0000-01-01", to: "0000-01-02" }],
     ["a span over 1100 days", { period: "custom", from: "2023-01-01", to: "2026-01-06" }],
   ])("falls back to 30 days on %s", (_name, params) => {
-    expect(parse(params)).toEqual(fallback);
+    expect(parse(params)).toMatchObject(fallback);
+  });
+
+  it("says when the range somebody chose was not used", () => {
+    expect(parse({ period: "custom", from: "2026-01-02", to: "2026-01-01" }).rejected).toBe(true);
+    expect(parse({ period: "custom", from: "2023-01-01", to: "2026-01-06" }).rejected).toBe(true);
+    expect(parse({ period: "custom", from: "2026-01-01", to: "2026-01-02" }).rejected).toBeUndefined();
+    expect(parse({}).rejected).toBeUndefined();
   });
 });

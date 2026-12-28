@@ -204,6 +204,46 @@ select is(public.report_inventory(30) #>> '{idle,0,sku}' is distinct from 'D-IDL
 select throws_ok('select public.report_inventory(0)', 'P0001', 'invalid_period', 'at least one day');
 select tests.logout();
 
+-- Selling out and coming back starts the wait again.
+select tests.variant('D-BACK', 11500, 6900, 1);
+select tests.login('d-admin@test.dev');
+select tests.sell(8, array[tests.item('D-BACK', 1)], 11500);
+select tests.logout();
+update public.sales set confirmed_at = now() - interval '40 days' where id = tests.sid(8);
+alter table public.inventory_movements disable trigger inventory_movements_append_only;
+update public.inventory_movements set created_at = now() - interval '40 days' where variant_id = tests.vid('D-BACK');
+alter table public.inventory_movements enable trigger inventory_movements_append_only;
+select tests.login('d-admin@test.dev');
+update stock_before set report = public.report_inventory(30);
+select tests.logout();
+select private.move_stock(tests.vid('D-BACK'), 'adjustment', 3, 'Compra', tests.uid('d-admin@test.dev'));
+select tests.login('d-admin@test.dev');
+select is(public.report_inventory(30) ->> 'idle_units', (select report ->> 'idle_units' from stock_before),
+  'stock that came back today is not idle');
+select tests.logout();
+
+-- A variant that only came back still subtracts from its product.
+select tests.variant('D-V', 11500, 6900, 10);
+insert into public.product_variants (product_id, sku, name, price_cents, position)
+select product_id, 'D-V2', 'M', 11500, 2 from public.product_variants where sku = 'D-V';
+insert into public.variant_costs values (tests.vid('D-V2'), 6900);
+select private.move_stock(tests.vid('D-V2'), 'adjustment', 10, 'Inicial', tests.uid('d-admin@test.dev'));
+select tests.login('d-admin@test.dev');
+select tests.sell(9, array[tests.item('D-V2', 1)], 11500);
+select tests.sell(10, array[tests.item('D-V', 2)], 23000);
+select tests.give_back(9, 9, 'D-V2', 1);
+select tests.logout();
+alter table public.sale_returns disable trigger sale_returns_append_only;
+update public.sales set confirmed_at = '2002-01-01 10:00-05' where id = tests.sid(9);
+update public.sales set confirmed_at = '2002-02-10 10:00-05' where id = tests.sid(10);
+update public.sale_returns set created_at = '2002-02-11 10:00-05' where id = tests.rid(9);
+alter table public.sale_returns enable trigger sale_returns_append_only;
+select tests.login('d-admin@test.dev');
+select is((select concat_ws(':', p ->> 'units', p ->> 'sales_cents', p ->> 'cost_cents', jsonb_array_length(p -> 'variants'))
+  from (select public.report_products('2002-02-08', '2002-02-14', 'America/Guayaquil') #> '{best,0}' as p) x),
+  '1:10000:6000:2', 'a variant that only came back subtracts from its product');
+select tests.logout();
+
 -- Access -------------------------------------------------------------------------
 select tests.login('d-ana@test.dev');
 select throws_ok($$select tests.overview()$$, '42501', 'not_authorized', 'a seller gets no overview');
