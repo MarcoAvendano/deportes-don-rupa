@@ -34,8 +34,8 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - [x] T2 Auth: schema, login, roles, bootstrap, user management (S4) — inline — RED: pgTAP without migration; GREEN: pgTAP 17/17, e2e 7/7 — 38f382e + hardening commit
 - [x] T3 Customers (S5) — worker (context backstop) — 88ced90; pgTAP 46, unit 49, e2e 9
 - [x] T4 Products: options, variants, images, default SVG (S6, S7) — worker — bf3447e; pgTAP 105, unit 72, e2e 17
-- [ ] T5 Inventory: stock, adjustments, movement history (S12) — worker
-- [ ] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — inline
+- [x] T5 Inventory: stock, adjustments, movement history (S12) — worker — af610ce; pgTAP 173, unit 85, e2e 23
+- [ ] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — worker
 - [ ] T7 Voids and partial returns (S11) — inline
 - [ ] T8 Development environment: config and guide for Vercel + Supabase (S2) — inline; deploying needs the user's accounts and authorization
 
@@ -62,3 +62,6 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - T3: first worker run stalled on a Supabase CLI command with stdin open; relaunched with `</dev/null` and timeouts. All later CLI calls do the same.
 - T4/T5 seam: `save_product` removes variants through `private.remove_variant(uuid)` (delete, or archive when a foreign key still references it). T5 replaces that function to also reject variants with stock or reservations.
 - T4 review by the parent: added a version check (`product_changed`, RED seen in pgTAP) so two administrators cannot overwrite each other, and made `useIsMobile` hydration-safe.
+- T4 native review (`review-81497f133d704c8b`): approved, 4 advisory. Fixed in T5's commit: R1-001/R3-001 (missing version, RED seen). Pending, not blocking: R3-002 (orphan uploads when a form is abandoned), R3-003 (unit tests for the editor draft).
+- The user already has real products in the local database: never reset it nor delete rows the session did not create.
+- T5/T6 seam: `inventory_movements` has no link to its sale yet; T6 adds `sale_id` and extends `private.move_stock`. T6 also covers concurrent sales, which pgTAP cannot.
