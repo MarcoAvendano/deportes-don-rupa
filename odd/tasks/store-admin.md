@@ -35,8 +35,8 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - [x] T3 Customers (S5) — worker (context backstop) — 88ced90; pgTAP 46, unit 49, e2e 9
 - [x] T4 Products: options, variants, images, default SVG (S6, S7) — worker — bf3447e; pgTAP 105, unit 72, e2e 17
 - [x] T5 Inventory: stock, adjustments, movement history (S12) — worker — af610ce; pgTAP 173, unit 85, e2e 23
-- [ ] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — worker
-- [ ] T7 Voids and partial returns (S11) — inline
+- [x] T6 POS: draft, reservation, discounts, payment, receipt (S8-S10) — worker — 88f1a48; pgTAP 275, unit 100, e2e 37 incl. concurrent checkouts
+- [ ] T7 Voids and partial returns (S11) — worker
 - [ ] T8 Development environment: config and guide for Vercel + Supabase (S2) — inline; deploying needs the user's accounts and authorization
 
 ## Log
@@ -65,3 +65,5 @@ User wording is quoted; "Decision" = answered by the user; "Assumption" = propos
 - T4 native review (`review-81497f133d704c8b`): approved, 4 advisory. Fixed in T5's commit: R1-001/R3-001 (missing version, RED seen). Pending, not blocking: R3-002 (orphan uploads when a form is abandoned), R3-003 (unit tests for the editor draft).
 - The user already has real products in the local database: never reset it nor delete rows the session did not create.
 - T5/T6 seam: `inventory_movements` has no link to its sale yet; T6 adds `sale_id` and extends `private.move_stock`. T6 also covers concurrent sales, which pgTAP cannot.
+- T5 native review (`review-b3bab0e8cdc046e4`): approved, 5 advisory. The version fix edited an applied migration on purpose: the only existing database got the function by hand. R4-002 (a retried stock adjustment can apply twice) goes to T7. Pending: R3-002 (backfill of old variants not covered by a test).
+- T6 parent review: the printed page now measures the ticket (`@page` cannot be `80mm auto`), proven on the PDF.
