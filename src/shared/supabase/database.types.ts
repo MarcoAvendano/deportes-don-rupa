@@ -47,14 +47,14 @@ isOneToOne: true
                   ]
                 },"inventory_movements": {
                   Row: {
-                    "created_at": string,"created_by": string,"id": number,"on_hand_after": number,"quantity": number,"reason": string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
+                    "created_at": string,"created_by": string,"id": number,"on_hand_after": number,"quantity": number,"reason": string | null,"sale_id": string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"id"?: never,"on_hand_after": number,"quantity": number,"reason"?: string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
+                    "created_at"?: string,"created_by": string,"id"?: never,"on_hand_after": number,"quantity": number,"reason"?: string | null,"sale_id"?: string | null,"type": Database["public"]['Enums']["movement_type"],"variant_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"id"?: never,"on_hand_after"?: number,"quantity"?: number,"reason"?: string | null,"type"?: Database["public"]['Enums']["movement_type"],"variant_id"?: string
+                    "created_at"?: string,"created_by"?: string,"id"?: never,"on_hand_after"?: number,"quantity"?: number,"reason"?: string | null,"sale_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"],"variant_id"?: string
                   }
                   Relationships: [
                     {
@@ -62,6 +62,18 @@ isOneToOne: true
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inventory_movements_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inventory_movements_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales_list"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "inventory_movements_variant_id_fkey"
@@ -209,6 +221,70 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sale_items": {
+                  Row: {
+                    "discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "discount_cents": number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"net_cents": number,"position": number,"product_name": string,"quantity": number,"sale_id": string,"sku": string,"total_cents": number,"unit_price_cents": number,"variant_id": string,"variant_name": string
+                  }
+                  Update: {
+                    "discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"net_cents"?: number,"position"?: number,"product_name"?: string,"quantity"?: number,"sale_id"?: string,"sku"?: string,"total_cents"?: number,"unit_price_cents"?: number,"variant_id"?: string,"variant_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_items_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_items_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_items_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_items_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "variant_catalog"
+      referencedColumns: ["variant_id"]
+    }
+                  ]
+                },"sales": {
+                  Row: {
+                    "cancelled_at": string | null,"change_cents": number | null,"confirmed_at": string | null,"created_at": string,"customer_id": string | null,"customer_identification": string | null,"customer_name": string | null,"discount_cents": number,"discount_type": Database["public"]['Enums']["discount_type"] | null,"discount_value": number | null,"id": string,"number": number | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"received_cents": number | null,"seller_id": string,"status": Database["public"]['Enums']["sale_status"],"subtotal_cents": number,"total_cents": number,"transfer_reference": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"change_cents"?: number | null,"confirmed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_identification"?: string | null,"customer_name"?: string | null,"discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id": string,"number"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"received_cents"?: number | null,"seller_id": string,"status"?: Database["public"]['Enums']["sale_status"],"subtotal_cents"?: number,"total_cents"?: number,"transfer_reference"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"change_cents"?: number | null,"confirmed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_identification"?: string | null,"customer_name"?: string | null,"discount_cents"?: number,"discount_type"?: Database["public"]['Enums']["discount_type"] | null,"discount_value"?: number | null,"id"?: string,"number"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"received_cents"?: number | null,"seller_id"?: string,"status"?: Database["public"]['Enums']["sale_status"],"subtotal_cents"?: number,"total_cents"?: number,"transfer_reference"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_seller_id_fkey"
+      columns: ["seller_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"variant_costs": {
                   Row: {
                     "cost_cents": number,"variant_id": string
@@ -278,11 +354,23 @@ isOneToOne: false
           Views: {
             "movement_history": {
                   Row: {
-                    "author_name": string,"created_at": string,"id": number,"on_hand_after": number,"product_name": string,"quantity": number,"reason": string | null,"search_text": string | null,"sku": string,"type": Database["public"]['Enums']["movement_type"],"variant_id": string,"variant_name": string
+                    "author_name": string,"created_at": string,"id": number,"on_hand_after": number,"product_name": string,"quantity": number,"reason": string | null,"sale_id": string | null,"sale_number": number | null,"search_text": string | null,"sku": string,"type": Database["public"]['Enums']["movement_type"],"variant_id": string,"variant_name": string
                   }
                   ComputedFields: never
                   Relationships: [
                     {
+      foreignKeyName: "inventory_movements_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inventory_movements_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales_list"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "inventory_movements_variant_id_fkey"
       columns: ["variant_id"]
 isOneToOne: false
@@ -294,6 +382,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "variant_catalog"
       referencedColumns: ["variant_id"]
+    }
+                  ]
+                },"sales_list": {
+                  Row: {
+                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"id": string,"number": number | null,"sale_date": string,"search_text": string | null,"seller_id": string,"seller_name": string,"status": Database["public"]['Enums']["sale_status"],"total_cents": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_seller_id_fkey"
+      columns: ["seller_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"variant_catalog": {
@@ -310,12 +418,21 @@ isOneToOne: false
             "adjust_stock":
 { Args: { "p_mode": string,"p_quantity": number,"p_reason": string,"p_variant_id": string }; Returns: number
                            },
+"cancel_sale_draft":
+{ Args: { "p_sale_id": string }; Returns: undefined
+                           },
+"checkout_sale":
+{ Args: { "expected_total_cents": number,"payload": Json,"payment": Json }; Returns: Json
+                           },
 "save_product":
+{ Args: { "payload": Json }; Returns: Json
+                           },
+"save_sale_draft":
 { Args: { "payload": Json }; Returns: Json
                            }
           }
           Enums: {
-            "app_role": "admin"|"seller","catalog_status": "active"|"inactive"|"archived","movement_type": "adjustment"|"sale"|"void"|"return"
+            "app_role": "admin"|"seller","catalog_status": "active"|"inactive"|"archived","discount_type": "amount"|"percent","movement_type": "adjustment"|"sale"|"void"|"return","payment_method": "cash"|"transfer","sale_status": "draft"|"confirmed"|"cancelled"|"voided"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -431,7 +548,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["admin", "seller"],"catalog_status": ["active", "inactive", "archived"],"movement_type": ["adjustment", "sale", "void", "return"]
+            "app_role": ["admin", "seller"],"catalog_status": ["active", "inactive", "archived"],"discount_type": ["amount", "percent"],"movement_type": ["adjustment", "sale", "void", "return"],"payment_method": ["cash", "transfer"],"sale_status": ["draft", "confirmed", "cancelled", "voided"]
           }
         }
 } as const

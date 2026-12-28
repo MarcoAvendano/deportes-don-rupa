@@ -30,6 +30,52 @@ export async function createTestUser(role: "admin" | "seller", mustChangePasswor
   return { id: data.user.id, email };
 }
 
+/** A client signed in like the app does, so RLS and the sale rules apply. */
+export async function signIn(email: string) {
+  const client = createClient<Database>(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "", {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (error) throw error;
+  return client;
+}
+
+export type Client = Awaited<ReturnType<typeof signIn>>;
+
+/** A product with its default variant and `stock` units, added by `admin` through `adjust_stock`. */
+export async function seedStock(admin: Client, prefix: string, priceCents: number, stock: number) {
+  const sku = unique(prefix).toUpperCase();
+  const name = `Producto ${sku}`;
+  const product = await db.from("products").insert({ name, sku }).select("id").single();
+  if (product.error) throw product.error;
+  const variant = await db
+    .from("product_variants")
+    .insert({ product_id: product.data.id, sku, name: "Única", price_cents: priceCents, position: 1 })
+    .select("id")
+    .single();
+  if (variant.error) throw variant.error;
+  if (stock > 0) {
+    const { error } = await admin.rpc("adjust_stock", {
+      p_variant_id: variant.data.id,
+      p_mode: "increase",
+      p_quantity: stock,
+      p_reason: "Inicial",
+    });
+    if (error) throw error;
+  }
+  return { sku, name, variantId: variant.data.id };
+}
+
+export async function levelOf(variantId: string) {
+  const { data, error } = await db
+    .from("inventory_levels")
+    .select("on_hand, reserved")
+    .eq("variant_id", variantId)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/login");
   await page.waitForLoadState("networkidle");
