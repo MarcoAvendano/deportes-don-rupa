@@ -1,6 +1,17 @@
 "use client";
 
-import { Contact, History, KeyRound, LogOut, Package, ReceiptText, ShoppingCart, Users, Warehouse } from "lucide-react";
+import {
+  Contact,
+  History,
+  KeyRound,
+  LogOut,
+  Package,
+  ReceiptText,
+  ShoppingCart,
+  SportShoeIcon,
+  Users,
+  Warehouse,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout, ROLE_LABELS, type CurrentUser } from "@/modules/auth";
@@ -34,11 +45,21 @@ export function MobileHeader() {
 }
 
 const NAV_ITEMS = [
-  { href: "/pos", label: "Punto de venta", icon: ShoppingCart, adminOnly: false },
+  {
+    href: "/pos",
+    label: "Punto de venta",
+    icon: ShoppingCart,
+    adminOnly: false,
+  },
   { href: "/sales", label: "Ventas", icon: ReceiptText, adminOnly: false },
   { href: "/products", label: "Productos", icon: Package, adminOnly: true },
   { href: "/inventory", label: "Inventario", icon: Warehouse, adminOnly: true },
-  { href: "/inventory/movements", label: "Movimientos", icon: History, adminOnly: true },
+  {
+    href: "/inventory/movements",
+    label: "Movimientos",
+    icon: History,
+    adminOnly: true,
+  },
   { href: "/customers", label: "Clientes", icon: Contact, adminOnly: false },
   { href: "/users", label: "Usuarios", icon: Users, adminOnly: true },
 ];
@@ -46,7 +67,9 @@ const NAV_ITEMS = [
 export function AppSidebar({ user }: { user: CurrentUser }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || user.role === "admin");
+  const items = NAV_ITEMS.filter(
+    (item) => !item.adminOnly || user.role === "admin",
+  );
   // The most specific entry wins: "Inventario" is not active on its "Movimientos" sub-route.
   const active = items
     .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
@@ -55,7 +78,9 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
 
   return (
     <Sidebar className="print:hidden">
-      <SidebarHeader className="px-4 py-4 font-semibold tracking-tight">Deportes Don Rupa</SidebarHeader>
+      <SidebarHeader className="px-4 py-4 font-semibold tracking-tight">
+        <SportShoeIcon /> Deportes Don Rupa
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
@@ -75,7 +100,9 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
       <SidebarFooter>
         <div className="px-2 text-sm">
           <p className="truncate font-medium">{user.fullName}</p>
-          <p className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</p>
+          <p className="text-xs text-muted-foreground">
+            {ROLE_LABELS[user.role]}
+          </p>
         </div>
         <SidebarMenu>
           <SidebarMenuItem>
