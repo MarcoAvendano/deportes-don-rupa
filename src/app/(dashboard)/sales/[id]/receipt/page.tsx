@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Ticket" };
 async function ReceiptContent({ params }: { params: PageProps<"/sales/[id]/receipt">["params"] }) {
   const { id } = await params;
   const sale = await getSale(id);
-  if (sale?.status !== "confirmed") notFound();
+  if (sale?.status !== "confirmed" && sale?.status !== "voided") notFound();
   return (
     <>
       <div className="mb-4 flex justify-center print:hidden">

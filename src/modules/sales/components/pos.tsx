@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransi
 import { toast } from "sonner";
 import { PageHeader } from "@/shared/components/page-header";
 import { formatCents } from "@/shared/lib/money";
+import { uuidv4 } from "@/shared/lib/uuid";
 import { Button } from "@/shared/ui/button";
 import { checkout, refreshCart, saveDraft, type SaleResult } from "../actions";
 import type { PaymentInput, SaleInput } from "../schemas";
@@ -47,15 +48,6 @@ const cartOf = (draft: Draft | null): Cart =>
         lines: draft.lines.map((line) => ({ ...line, discount: toDiscountDraft(line.discount) })),
       }
     : emptyCart();
-
-/** A version 4 UUID. `randomUUID` is missing on plain HTTP, such as a phone on the local network. */
-function newSaleId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
 /** `draftId` is the draft asked for in the URL, `draft` what could be read of it. */
 export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft | null }) {
@@ -209,7 +201,7 @@ export function Pos({ draftId, draft }: { draftId: string | null; draft: Draft |
   }
 
   function submit(run: (saleId: string) => Promise<void>) {
-    const saleId = cart.saleId ?? newSaleId();
+    const saleId = cart.saleId ?? uuidv4();
     setCart((current) => ({ ...current, saleId }));
     setProblem(null);
     setPaymentError(null);

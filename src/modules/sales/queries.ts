@@ -4,13 +4,14 @@ import { containsPattern, pageRange } from "@/shared/lib/search";
 import { createClient } from "@/shared/supabase/server";
 import { cartVariants } from "./catalog";
 import { saleIdSchema } from "./schemas";
+import { returnedState } from "./returns";
 import type { Discount } from "./totals";
 import { formatAge, type Draft, type SaleDetail, type SalePage, type SaleStatus, type StatusFilter } from "./types";
 
 const toDiscount = (type: Discount["type"] | null, value: number | null): Discount | null =>
   type ? { type, value: value! } : null;
 
-const LIST_COLUMNS = "id, number, status, seller_name, customer_name, total_cents, created_at, sale_date";
+const LIST_COLUMNS = "id, number, status, seller_name, customer_name, total_cents, created_at, sale_date, refunded_cents, has_returns, fully_returned";
 
 // View columns are typed as nullable; only the number and the customer can really be null.
 type ListRow = {
@@ -22,6 +23,9 @@ type ListRow = {
   total_cents: number | null;
   created_at: string | null;
   sale_date: string | null;
+  refunded_cents: number | null;
+  has_returns: boolean | null;
+  fully_returned: boolean | null;
 };
 
 function toSummary(row: ListRow) {
@@ -33,6 +37,8 @@ function toSummary(row: ListRow) {
     customerName: row.customer_name,
     sellerName: row.seller_name!,
     totalCents: row.total_cents!,
+    refundedCents: row.refunded_cents!,
+    returned: returnedState(row.has_returns!, row.fully_returned!),
   };
 }
 
@@ -70,10 +76,11 @@ export async function getSale(id: string): Promise<SaleDetail | null> {
     supabase
       .from("sales")
       .select(
-        "customer_identification, subtotal_cents, discount_type, discount_value, discount_cents, payment_method, received_cents, change_cents, transfer_reference, customers(identification), sale_items(id, position, product_name, variant_name, sku, unit_price_cents, quantity, discount_type, discount_value, discount_cents, total_cents)",
+        "customer_identification, subtotal_cents, discount_type, discount_value, discount_cents, payment_method, received_cents, change_cents, transfer_reference, customers(identification), sale_items(id, position, product_name, variant_name, sku, unit_price_cents, quantity, discount_type, discount_value, discount_cents, total_cents, net_cents, returned_quantity, refunded_cents), sale_returns(id, kind, reason, refund_method, refund_cents, created_by_name, created_at, sale_return_items(sale_item_id, quantity))",
       )
       .eq("id", id)
       .order("position", { referencedTable: "sale_items" })
+      .order("created_at", { referencedTable: "sale_returns" })
       .maybeSingle(),
   ]);
   const error = summary.error ?? sale.error;
@@ -103,6 +110,19 @@ export async function getSale(id: string): Promise<SaleDetail | null> {
       discount: toDiscount(item.discount_type, item.discount_value),
       discountCents: item.discount_cents,
       totalCents: item.total_cents,
+      netCents: item.net_cents,
+      returnedQuantity: item.returned_quantity,
+      refundedCents: item.refunded_cents,
+    })),
+    returns: row.sale_returns.map((entry) => ({
+      id: entry.id,
+      kind: entry.kind,
+      date: entry.created_at,
+      authorName: entry.created_by_name,
+      reason: entry.reason,
+      method: entry.refund_method,
+      refundCents: entry.refund_cents,
+      items: entry.sale_return_items.map((item) => ({ saleItemId: item.sale_item_id, quantity: item.quantity })),
     })),
   };
 }

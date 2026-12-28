@@ -284,6 +284,7 @@ test("a price or stock change keeps the cart and explains it", async ({ page }) 
     p_mode: "count",
     p_quantity: 1,
     p_reason: "Conteo",
+    p_request_id: randomUUID(),
   });
   expect(error).toBeNull();
   await payExactCash(page);

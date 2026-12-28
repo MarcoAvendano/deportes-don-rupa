@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/modules/auth/server";
+import { requireAdmin, requireUser } from "@/modules/auth/server";
 import { failure, success, type ActionResult } from "@/shared/lib/action-result";
 import { containsPattern } from "@/shared/lib/search";
 import { createClient } from "@/shared/supabase/server";
@@ -10,12 +10,16 @@ import { saleFailure } from "./failures";
 import {
   expectedTotalSchema,
   paymentSchema,
+  returnSchema,
   saleIdSchema,
   saleSchema,
   searchTermSchema,
   variantIdsSchema,
+  voidSchema,
   type PaymentInput,
+  type ReturnInput,
   type SaleInput,
+  type VoidInput,
 } from "./schemas";
 import type { CartVariant, ConfirmedSale } from "./types";
 
@@ -71,7 +75,8 @@ async function confirmedSale(supabase: Client, id: string): Promise<ConfirmedSal
     .from("sales")
     .select("number, total_cents, change_cents")
     .eq("id", id)
-    .eq("status", "confirmed")
+    // Voided since: it was sold all the same.
+    .in("status", ["confirmed", "voided"])
     .maybeSingle();
   if (error) throw new Error("Could not read the sale", { cause: error });
   return data && { id, number: data.number!, totalCents: data.total_cents, changeCents: data.change_cents };
@@ -83,7 +88,7 @@ function rejected(action: string, error: { message: string; details: string; cod
     console.error(`${action} failed`, error.code);
     return { ok: false, code: "unknown", error: GENERIC_ERROR };
   }
-  // A confirmed sale is handled before: what is left was cancelled.
+  // A confirmed or voided sale is handled before: what is left was cancelled.
   if (error.message === "sale_not_draft") return { ok: false, code: error.message, error: "Ese borrador ya se canceló." };
   return { ok: false, code: error.message, error: message };
 }
@@ -154,4 +159,53 @@ export async function cancelDraft(saleId: string): Promise<ActionResult> {
   }
   revalidatePath("/", "layout");
   return success();
+}
+
+/** Errors after which the sale on screen is out of date. */
+const STALE_SALE = ["sale_not_confirmed", "excess_quantity", "nothing_to_return"];
+
+function refunded(
+  action: string,
+  data: unknown,
+  error: { message: string; details: string; code: string } | null,
+): SaleResult<{ refundCents: number }> {
+  if (error) {
+    if (STALE_SALE.includes(error.message)) revalidatePath("/", "layout");
+    return rejected(action, error);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, data: { refundCents: (data as { refund_cents: number }).refund_cents } };
+}
+
+export async function returnItems(input: ReturnInput): Promise<SaleResult<{ refundCents: number }>> {
+  await requireAdmin();
+  const parsed = returnSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  const { id, sale_id, reason, refund_method, items } = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("return_sale_items", {
+    p_return_id: id,
+    p_sale_id: sale_id,
+    items,
+    p_reason: reason,
+    p_refund_method: refund_method,
+  });
+  return refunded("returnItems", data, error);
+}
+
+export async function voidSale(input: VoidInput): Promise<SaleResult<{ refundCents: number }>> {
+  await requireAdmin();
+  const parsed = voidSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  const { id, sale_id, reason, refund_method } = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("void_sale", {
+    p_return_id: id,
+    p_sale_id: sale_id,
+    p_reason: reason,
+    p_refund_method: refund_method,
+  });
+  return refunded("voidSale", data, error);
 }

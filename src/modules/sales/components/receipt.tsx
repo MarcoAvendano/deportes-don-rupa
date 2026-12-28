@@ -17,7 +17,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-/** An 80 mm ticket of a confirmed sale. */
+/** An 80 mm ticket of a confirmed or voided sale. */
 export function Receipt({ sale }: { sale: SaleDetail }) {
   const payment = sale.payment!;
   return (
@@ -29,6 +29,7 @@ export function Receipt({ sale }: { sale: SaleDetail }) {
         <h1 className="text-base font-bold">Deportes Don Rupa</h1>
         <p>Venta #{sale.number}</p>
         <p>{formatDateTime(sale.date)}</p>
+        {sale.status === "voided" && <p className="mt-1 border-2 border-black text-xl font-bold">ANULADA</p>}
       </header>
       <div className="my-2 border-y border-dashed border-black py-1 break-words">
         <p>Vendedor: {sale.sellerName}</p>
@@ -62,6 +63,12 @@ export function Receipt({ sale }: { sale: SaleDetail }) {
         {payment.changeCents !== null && <Row label="Cambio" value={formatCents(payment.changeCents)} />}
         {payment.reference && <Row label="Referencia" value={payment.reference} />}
       </div>
+      {sale.returns.length > 0 && (
+        <div className="mt-2 break-inside-avoid border-t border-dashed border-black pt-1">
+          <Row label="Reembolsado" value={`−${formatCents(sale.refundedCents)}`} />
+          <Row label="TOTAL NETO" value={formatCents(sale.totalCents - sale.refundedCents)} strong />
+        </div>
+      )}
       <footer className="mt-3 text-center">
         <p>Precios incluyen IVA</p>
         <p>Documento sin validez tributaria</p>

@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/modules/auth/server";
-import { CancelDraftButton, FINAL_CONSUMER, SALE_STATUS_LABELS, type StatusFilter } from "@/modules/sales";
+import {
+  CancelDraftButton,
+  FINAL_CONSUMER,
+  saleStatusLabel,
+  type SaleSummary,
+  type StatusFilter,
+} from "@/modules/sales";
 import { listSales, statusFilterSchema } from "@/modules/sales/server";
 import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
@@ -22,7 +28,15 @@ const FILTERS: { status: StatusFilter; label: string }[] = [
   { status: "confirmed", label: "Confirmadas" },
   { status: "draft", label: "Borradores" },
   { status: "cancelled", label: "Canceladas" },
+  { status: "voided", label: "Anuladas" },
 ];
+
+/** The text says the status; the style only reinforces it. */
+function badgeVariant({ status, returned }: SaleSummary) {
+  if (status === "voided") return "destructive";
+  if (status === "cancelled") return "outline";
+  return status === "draft" || returned !== "none" ? "secondary" : "default";
+}
 
 async function SalesContent({ searchParams }: { searchParams: PageProps<"/sales">["searchParams"] }) {
   const user = await requireUser();
@@ -100,15 +114,16 @@ async function SalesContent({ searchParams }: { searchParams: PageProps<"/sales"
                   </TableCell>
                 )}
                 <TableCell className="max-sm:order-2 max-sm:py-1 max-sm:text-right">
-                  <Badge
-                    variant={
-                      sale.status === "confirmed" ? "default" : sale.status === "draft" ? "secondary" : "outline"
-                    }
-                  >
-                    {SALE_STATUS_LABELS[sale.status]}
-                  </Badge>
+                  <Badge variant={badgeVariant(sale)}>{saleStatusLabel(sale.status, sale.returned)}</Badge>
                 </TableCell>
-                <TableCell className="text-right font-medium tabular-nums max-sm:order-1 max-sm:py-1">{formatCents(sale.totalCents)}</TableCell>
+                <TableCell className="text-right font-medium tabular-nums max-sm:order-1 max-sm:py-1">
+                  {formatCents(sale.totalCents)}
+                  {(sale.refundedCents > 0 || sale.returned !== "none") && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Neto {formatCents(sale.totalCents - sale.refundedCents)}
+                    </span>
+                  )}
+                </TableCell>
                 <TableCell className="text-right max-sm:order-5 max-sm:col-span-2 max-sm:py-1 max-sm:empty:hidden">
                   {sale.status === "draft" && (
                     <>
@@ -118,7 +133,7 @@ async function SalesContent({ searchParams }: { searchParams: PageProps<"/sales"
                       <CancelDraftButton saleId={sale.id} />
                     </>
                   )}
-                  {sale.status === "confirmed" && (
+                  {(sale.status === "confirmed" || sale.status === "voided") && (
                     <Button variant="ghost" size="sm" asChild>
                       <Link href={`/sales/${sale.id}/receipt`} target="_blank">
                         Ticket

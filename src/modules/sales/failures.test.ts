@@ -38,3 +38,18 @@ describe("saleFailure", () => {
     expect(saleFailure("something else", null)).toBeNull();
   });
 });
+
+describe("saleFailure for returns", () => {
+  it("says how many units of the product are left", () => {
+    const detail = JSON.stringify({ name: "Zapato · 31", returnable: 1 });
+    expect(saleFailure("excess_quantity", detail)).toBe(
+      "No se pueden devolver tantas unidades de Zapato · 31: quedan 1 por devolver.",
+    );
+  });
+
+  it("knows every code of the returns", () => {
+    for (const code of ["sale_not_confirmed", "item_not_found", "nothing_to_return", "invalid_reason"]) {
+      expect(saleFailure(code, null)).toBeTruthy();
+    }
+  });
+});

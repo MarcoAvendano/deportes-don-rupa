@@ -15,7 +15,10 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = { cash: "Efectivo",
 
 export const FINAL_CONSUMER = "Consumidor final";
 
-export type StatusFilter = "all" | "confirmed" | "draft" | "cancelled";
+export type StatusFilter = "all" | "confirmed" | "draft" | "cancelled" | "voided";
+
+/** How many of the units sold came back. */
+export type ReturnedState = "none" | "partial" | "full";
 
 /** A variant as the point of sale sees it for one sale. */
 export type CartVariant = {
@@ -61,6 +64,19 @@ export type SaleSummary = {
   customerName: string | null;
   sellerName: string;
   totalCents: number;
+  refundedCents: number;
+  returned: ReturnedState;
+};
+
+export type SaleReturn = {
+  id: string;
+  kind: Enums<"return_kind">;
+  date: string;
+  authorName: string;
+  reason: string;
+  method: PaymentMethod;
+  refundCents: number;
+  items: { saleItemId: string; quantity: number }[];
 };
 
 export type SalePage = { sales: SaleSummary[]; total: number; page: number };
@@ -86,7 +102,13 @@ export type SaleDetail = Omit<SaleSummary, "age"> & {
     discount: Discount | null;
     discountCents: number;
     totalCents: number;
+    /** After its share of the order discount: what returns refund from. */
+    netCents: number;
+    returnedQuantity: number;
+    refundedCents: number;
   }[];
+  /** Oldest first. */
+  returns: SaleReturn[];
 };
 
 export function formatAge(since: string, now: number): string {

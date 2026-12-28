@@ -8,8 +8,11 @@ import {
   FINAL_CONSUMER,
   formatDiscount,
   PAYMENT_LABELS,
-  SALE_STATUS_LABELS,
+  ReturnActions,
+  saleStatusLabel,
+  type SaleDetail,
 } from "@/modules/sales";
+import { requireUser } from "@/modules/auth/server";
 import { getSale } from "@/modules/sales/server";
 import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
@@ -20,7 +23,46 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export const metadata: Metadata = { title: "Venta" };
 
+function ReturnHistory({ sale }: { sale: SaleDetail }) {
+  return (
+    <section aria-labelledby="returns-title" className="mt-8">
+      <h2 id="returns-title" className="mb-3 text-lg font-semibold">
+        Devoluciones
+      </h2>
+      <ol className="grid gap-3">
+        {sale.returns.map((entry) => (
+          <li key={entry.id} className="rounded-lg border p-4 text-sm">
+            <p className="flex flex-wrap justify-between gap-x-4 font-medium">
+              <span>
+                {entry.kind === "void" ? "Anulación" : "Devolución"} · {formatDateTime(entry.date)}
+              </span>
+              <span className="tabular-nums">
+                {formatCents(entry.refundCents)} · {PAYMENT_LABELS[entry.method]}
+              </span>
+            </p>
+            <p className="text-muted-foreground">Por {entry.authorName}</p>
+            <p className="break-words">Motivo: {entry.reason}</p>
+            <ul className="mt-1 text-muted-foreground">
+              {sale.items.map((item) => {
+                const returned = entry.items.find((other) => other.saleItemId === item.id);
+                return (
+                  returned && (
+                    <li key={item.id} className="break-words">
+                      {returned.quantity} × {item.productName} · {item.variantName}
+                    </li>
+                  )
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 async function SaleContent({ params }: { params: PageProps<"/sales/[id]">["params"] }) {
+  const user = await requireUser();
   const { id } = await params;
   const sale = await getSale(id);
   if (!sale) notFound();
@@ -30,7 +72,7 @@ async function SaleContent({ params }: { params: PageProps<"/sales/[id]">["param
     ["Cliente", sale.customerName ?? FINAL_CONSUMER],
     ...(sale.customerIdentification ? [["Identificación", sale.customerIdentification]] : []),
     ["Vendedor", sale.sellerName],
-    ["Estado", SALE_STATUS_LABELS[sale.status]],
+    ["Estado", saleStatusLabel(sale.status, sale.returned)],
   ];
   const { payment } = sale;
   const amounts = [
@@ -43,6 +85,12 @@ async function SaleContent({ params }: { params: PageProps<"/sales/[id]">["param
     ...(payment?.receivedCents != null ? [["Recibido", formatCents(payment.receivedCents)]] : []),
     ...(payment?.changeCents != null ? [["Cambio", formatCents(payment.changeCents)]] : []),
     ...(payment?.reference ? [["Referencia", payment.reference]] : []),
+    ...(sale.returns.length > 0
+      ? [
+          ["Total reembolsado", `−${formatCents(sale.refundedCents)}`],
+          ["Total neto", formatCents(sale.totalCents - sale.refundedCents)],
+        ]
+      : []),
   ];
   const title = sale.number ? `Venta #${sale.number}` : sale.status === "draft" ? "Borrador" : "Venta cancelada";
 
@@ -54,7 +102,8 @@ async function SaleContent({ params }: { params: PageProps<"/sales/[id]">["param
             <ArrowLeft /> Ventas
           </Link>
         </Button>
-        {sale.status === "confirmed" && (
+        {user.role === "admin" && sale.number && <ReturnActions sale={sale} />}
+        {(sale.status === "confirmed" || sale.status === "voided") && (
           <Button asChild>
             <Link href={`/sales/${sale.id}/receipt`} target="_blank">
               <Printer /> Imprimir ticket
@@ -96,6 +145,11 @@ async function SaleContent({ params }: { params: PageProps<"/sales/[id]">["param
                 <span className="block text-xs text-muted-foreground">
                   {item.variantName} · {item.sku}
                 </span>
+                {item.returnedQuantity > 0 && (
+                  <span className="block text-xs font-medium">
+                    Devueltas: {item.returnedQuantity} de {item.quantity}
+                  </span>
+                )}
                 <span className="block text-xs tabular-nums sm:hidden">
                   {formatCents(item.unitPriceCents)} c/u
                   {item.discount && ` · descuento −${formatCents(item.discountCents)}`}
@@ -116,11 +170,12 @@ async function SaleContent({ params }: { params: PageProps<"/sales/[id]">["param
       <dl className="mt-4 ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums">
         {amounts.map(([label, value]) => (
           <div key={label} className="contents">
-            <dt className={label === "Total" ? "text-lg font-semibold" : "text-muted-foreground"}>{label}</dt>
-            <dd className={`text-right break-all ${label === "Total" ? "text-lg font-semibold" : ""}`}>{value}</dd>
+            <dt className={["Total", "Total neto"].includes(label) ? "text-lg font-semibold" : "text-muted-foreground"}>{label}</dt>
+            <dd className={`text-right break-all ${["Total", "Total neto"].includes(label) ? "text-lg font-semibold" : ""}`}>{value}</dd>
           </div>
         ))}
       </dl>
+      {sale.returns.length > 0 && <ReturnHistory sale={sale} />}
     </>
   );
 }

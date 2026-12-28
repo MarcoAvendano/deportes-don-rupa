@@ -8,6 +8,10 @@ const MESSAGES: Record<string, string> = {
   duplicate_item: "Hay un producto repetido en el carrito.",
   customer_not_found: "El cliente ya no existe. Elige otro.",
   insufficient_payment: "El monto recibido no cubre el total.",
+  sale_not_confirmed: "La venta ya no admite devoluciones ni anulación.",
+  item_not_found: "Ese producto no pertenece a la venta.",
+  nothing_to_return: "Todas las unidades ya se devolvieron: no queda nada que anular.",
+  invalid_reason: "Ingresa un motivo de hasta 200 caracteres.",
 };
 
 /** The Spanish message for an error of the sale functions. Null when the code is unknown. */
@@ -16,6 +20,10 @@ export function saleFailure(code: string, detail: string | null): string | null 
     case "insufficient_stock": {
       const { name, sku, available } = JSON.parse(detail!) as { name: string; sku: string; available: number };
       return `No hay suficientes unidades de ${name} (${sku}): disponibles, ${available}.`;
+    }
+    case "excess_quantity": {
+      const { name, returnable } = JSON.parse(detail!) as { name: string; returnable: number };
+      return `No se pueden devolver tantas unidades de ${name}: quedan ${returnable} por devolver.`;
     }
     case "variant_unavailable":
       return `${detail || "Un producto del carrito"} ya no está disponible para la venta.`;

@@ -106,13 +106,12 @@ async function MovementsContent({
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{movement.onHandAfter}</TableCell>
                 <TableCell className="min-w-36 break-words whitespace-normal">
-                  {movement.sale ? (
-                    <Link href={`/sales/${movement.sale.id}`} className="underline underline-offset-4">
+                  {movement.sale && (
+                    <Link href={`/sales/${movement.sale.id}`} className="block underline underline-offset-4">
                       Venta #{movement.sale.number}
                     </Link>
-                  ) : (
-                    (movement.reason ?? "—")
                   )}
+                  {movement.reason ?? (movement.sale ? null : "—")}
                 </TableCell>
                 <TableCell>{movement.authorName}</TableCell>
               </TableRow>
