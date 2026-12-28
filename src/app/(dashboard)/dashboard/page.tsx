@@ -5,15 +5,21 @@ import {
   daysIn,
   IDLE_DAYS,
   Indicators,
+  InventoryCapitalSection,
   LatestSales,
+  LeaksSection,
   parsePeriod,
   PeriodFilter,
+  ProductRankingSection,
   Trend,
   type Period,
 } from "@/modules/reports";
 import {
+  getInventoryCapital,
   getLatestSales,
+  getLeaks,
   getOverview,
+  getProductRanking,
 } from "@/modules/reports/server";
 import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
@@ -35,6 +41,18 @@ async function LatestSalesContent() {
   return <LatestSales sales={await getLatestSales()} />;
 }
 
+async function ProductRankingContent({ period }: { period: Period }) {
+  return <ProductRankingSection ranking={await getProductRanking(period)} />;
+}
+
+async function LeaksContent({ period }: { period: Period }) {
+  return <LeaksSection leaks={await getLeaks(period)} />;
+}
+
+async function InventoryContent({ idleDays }: { idleDays: number }) {
+  return <InventoryCapitalSection inventory={await getInventoryCapital(idleDays)} idleDays={idleDays} />;
+}
+
 async function DashboardContent({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   await requireAdmin();
   const params = await searchParams;
@@ -53,6 +71,15 @@ async function DashboardContent({ searchParams }: { searchParams: PageProps<"/da
         </Suspense>
         <Suspense fallback={<PageSkeleton />}>
           <LatestSalesContent />
+        </Suspense>
+        <Suspense key={`products:${key}`} fallback={<PageSkeleton />}>
+          <ProductRankingContent period={period} />
+        </Suspense>
+        <Suspense key={`leaks:${key}`} fallback={<PageSkeleton />}>
+          <LeaksContent period={period} />
+        </Suspense>
+        <Suspense fallback={<PageSkeleton />}>
+          <InventoryContent idleDays={idle ?? IDLE_DAYS[0]} />
         </Suspense>
       </div>
     </>

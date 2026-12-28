@@ -21,8 +21,8 @@ User wording is quoted; "Decision" = answered by the user.
 ## Tasks
 - [x] **T1** Cost snapshot per sale line, with backfill (S2, S3, S4). Inline. RED (table missing) then pgTAP 405/405; 419 of 419 earlier local lines filled in.
 - [x] **T2** Report functions in the database (S3-S11). Inline. RED (functions missing) then pgTAP 36/36 in `07_reports`, against hand-computed values.
-- [ ] **T3** Dashboard page: period, indicators, trend, latest sales (S1, S4-S8). Inline.
-- [ ] **T4** Products, leaks and inventory modules (S9-S11). Inline.
+- [x] **T3** Dashboard page: period, indicators, trend, latest sales (S1, S4-S8). Inline. One delegated writer. Vitest RED then 190/190.
+- [x] **T4** Products, leaks and inventory modules (S9-S11). Inline. Same writer. e2e 69/69 (3.3 min).
 
 ## Log
 - **L1 (user request, verbatim):** "Vamos a trabajar en el dashboard, donde vamos a mostrar reportes de ventas con graficas y un top 5 de ultimas ventas. Revisa que modulos y metricas no mas podemos agregar, tiene que estar enfocado en analizar costos y margenes de ganancia."
@@ -32,3 +32,7 @@ User wording is quoted; "Decision" = answered by the user.
 - Forecast: about 1,500 authored lines; the slice boundary is one task per slice.
 - T1 (179 lines) native review `review-84f68823b1ab77a2` (risk, reliability): approved, 2 advisory. R3-001 (sale without an earlier draft) covered in T2. R3-002: the backfill has no automated test, only the local check.
 - Report rules: average ticket and sale count ignore voided sales and returns; rankings leave out products without a cost; idle means in stock for X days and no confirmed sale in that time.
+- T2 assessed medium, review not due (under_budget).
+- T3/T4 went to one writer because of the context backstop; the parent checked the screens at 1440 and 390 px. `@reduxjs/toolkit` (a dependency of Recharts) is pinned to 2.16.0 in `pnpm-workspace.yaml`: 2.17.0 needs a `reselect` release pnpm still refuses as too recent. Remove the pin later.
+- Final checks: pgTAP 433/433, unit 190/190, e2e 69/69, lint, typecheck and build clean. Not seen on screen: idle products with rows (no such local data; covered in pgTAP) and dark mode.
+- Slices: T1, T2, T3 and T4, one commit each. The cloud database has not been touched: the two migrations must be pushed before deploying.
