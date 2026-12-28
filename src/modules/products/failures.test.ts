@@ -24,6 +24,14 @@ describe("saveFailure", () => {
     });
   });
 
+  it("names a removed variant that still has stock", () => {
+    // It is no longer in the payload, so there is no field to point at.
+    expect(saveFailure("variant_has_stock", "33", payload)).toEqual({
+      ok: false,
+      error: "La variante 33 tiene existencias o unidades reservadas. Ajusta el stock a cero antes de quitarla.",
+    });
+  });
+
   it("is general when no field can be named", () => {
     expect(saveFailure("invalid_variant", "Otra", payload)).toEqual({ ok: false, error: "Revisa la variante Otra." });
     expect(saveFailure("product_not_found", "x", payload)).toEqual({ ok: false, error: "El producto ya no existe." });

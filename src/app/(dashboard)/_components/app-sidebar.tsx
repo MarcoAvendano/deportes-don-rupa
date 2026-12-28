@@ -1,6 +1,6 @@
 "use client";
 
-import { Contact, KeyRound, LogOut, Package, Users } from "lucide-react";
+import { Contact, History, KeyRound, LogOut, Package, Users, Warehouse } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout, ROLE_LABELS, type CurrentUser } from "@/modules/auth";
@@ -18,6 +18,8 @@ import {
 
 const NAV_ITEMS = [
   { href: "/products", label: "Productos", icon: Package, adminOnly: true },
+  { href: "/inventory", label: "Inventario", icon: Warehouse, adminOnly: true },
+  { href: "/inventory/movements", label: "Movimientos", icon: History, adminOnly: true },
   { href: "/customers", label: "Clientes", icon: Contact, adminOnly: false },
   { href: "/users", label: "Usuarios", icon: Users, adminOnly: true },
 ];
@@ -26,6 +28,10 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const items = NAV_ITEMS.filter((item) => !item.adminOnly || user.role === "admin");
+  // The most specific entry wins: "Inventario" is not active on its "Movimientos" sub-route.
+  const active = items
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
 
   return (
     <Sidebar className="print:hidden">
@@ -35,7 +41,7 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
           <SidebarMenu>
             {items.map(({ href, label, icon: Icon }) => (
               <SidebarMenuItem key={href}>
-                <SidebarMenuButton asChild isActive={pathname === href || pathname.startsWith(`${href}/`)}>
+                <SidebarMenuButton asChild isActive={href === active?.href}>
                   <Link href={href} onClick={() => setOpenMobile(false)}>
                     <Icon />
                     {label}

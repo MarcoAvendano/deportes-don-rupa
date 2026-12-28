@@ -25,6 +25,12 @@ export function saveFailure(code: string, detail: string | null, payload: NamedV
       return atVariants("name", `La combinación de opciones está repetida: ${label}.`);
     case "invalid_variant":
       return atVariants("name", `Revisa la variante ${label}.`);
+    // The removed variant is no longer in the payload, so there is no field to point at.
+    case "variant_has_stock":
+      return {
+        ok: false,
+        error: `La variante ${label} tiene existencias o unidades reservadas. Ajusta el stock a cero antes de quitarla.`,
+      };
     case "product_not_found":
       return { ok: false, error: "El producto ya no existe." };
     case "product_changed":

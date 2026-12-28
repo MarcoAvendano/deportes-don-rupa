@@ -1,6 +1,6 @@
 begin;
 \ir helpers/setup.psql
-select plan(59);
+select plan(60);
 
 select tests.create_user('admin@test.dev', 'admin');
 select tests.create_user('seller@test.dev', 'seller');
@@ -23,7 +23,9 @@ create function tests.product(p_sku text, p_variants jsonb[], p_options jsonb[] 
 returns jsonb language sql as $$
   select jsonb_build_object(
     'name', 'Producto ' || p_sku, 'sku', p_sku, 'description', '', 'status', 'active',
-    'images', '[]'::jsonb, 'options', to_jsonb(p_options), 'variants', to_jsonb(p_variants)) || p_extra
+    'images', '[]'::jsonb, 'options', to_jsonb(p_options), 'variants', to_jsonb(p_variants),
+    -- What an editor that just loaded the product would send.
+    'version', (select updated_at from public.products where id = (p_extra ->> 'id')::uuid)) || p_extra
 $$;
 
 create function tests.product_id(p_sku text) returns uuid
@@ -104,6 +106,9 @@ select throws_ok($$select public.save_product(tests.product('T-2', array[tests.v
 select throws_ok($$select public.save_product(tests.product('T-Base', array[tests.variant('T-Base')], '{}',
   jsonb_build_object('id', (select id from public.products where sku = 'T-Base'), 'version', now() - interval '1 day')))$$,
   'P0001', 'product_changed', 'saving over a newer version is rejected');
+select throws_ok($$select public.save_product(tests.product('T-Base', array[tests.variant('T-Base')], '{}',
+  jsonb_build_object('id', (select id from public.products where sku = 'T-Base'), 'version', null)))$$,
+  'P0001', 'product_changed', 'an update must say which version it started from');
 select lives_ok($$select public.save_product(tests.product('T-Base', array[tests.variant('T-Base')], '{}',
   (select jsonb_build_object('id', id, 'version', updated_at) from public.products where sku = 'T-Base')))$$,
   'saving over the version that was read succeeds');

@@ -251,7 +251,7 @@ begin
       raise exception 'product_not_found' using detail = v_name;
     end if;
     -- The payload replaces everything, so it must start from the current version.
-    if v_updated_at <> (payload ->> 'version')::timestamptz then
+    if v_updated_at is distinct from (payload ->> 'version')::timestamptz then
       raise exception 'product_changed' using detail = v_name;
     end if;
   end if;

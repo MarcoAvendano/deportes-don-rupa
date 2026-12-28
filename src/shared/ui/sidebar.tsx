@@ -161,7 +161,10 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { state, openMobile, setOpenMobile } = useSidebar()
+  // Not from the context: the provider may already be past hydration when this
+  // streams in, and hydration has to start from the server value.
+  const isMobile = useIsMobile()
 
   if (collapsible === "none") {
     return (
