@@ -244,6 +244,22 @@ select is((select concat_ws(':', p ->> 'units', p ->> 'sales_cents', p ->> 'cost
   '1:10000:6000:2', 'a variant that only came back subtracts from its product');
 select tests.logout();
 
+-- A line without a cost stops mattering once it is all back.
+select tests.login('d-admin@test.dev');
+select tests.sell(11, array[tests.item('D-A', 1), tests.item('D-FREE', 1)], 23000);
+select tests.logout();
+update public.sales set confirmed_at = '2102-01-01' where id = tests.sid(11);
+create function tests.newest() returns text language sql as $$
+  select concat_ws(':', s ->> 'sales_cents', s ->> 'cost_cents', s ->> 'has_cost', s ->> 'is_estimated')
+  from (select public.report_latest_sales() -> 0 as s) x
+$$;
+grant execute on function tests.newest() to authenticated;
+select tests.login('d-admin@test.dev');
+select is(tests.newest(), '20000:6000:false:false', 'a sale with a line without a cost says so');
+select tests.give_back(11, 11, 'D-FREE', 1);
+select is(tests.newest(), '10000:6000:true:false', 'until that line comes back');
+select tests.logout();
+
 -- Access -------------------------------------------------------------------------
 select tests.login('d-ana@test.dev');
 select throws_ok($$select tests.overview()$$, '42501', 'not_authorized', 'a seller gets no overview');

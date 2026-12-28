@@ -117,7 +117,7 @@ test("an admin reaches the dashboard from the menu and sees the sale just made",
 test("rankings show their variants and leaks link to the sale", async ({ page }) => {
   // Sold for cents, it has the lowest margin there is; a later run costs more, so it ranks before earlier ones.
   // The cost stays low so that the figures of the local database are not distorted much.
-  const cost = 200 + Math.floor((Date.now() % 86_400_000) / 30_000);
+  const cost = 200 + Math.floor(((Date.now() - 5 * 3_600_000) % 86_400_000) / 30_000);
   const product = await createProduct([
     { size: "S", price: 2, cost },
     { size: "M", price: 1, cost },

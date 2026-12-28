@@ -37,7 +37,7 @@ export function InventoryCapitalSection({ inventory, idleDays }: { inventory: In
             </div>
             {inventory.idleUnits === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No hay productos sin ventas en los últimos {idleDays} días.
+                Todo el stock tuvo ventas o ingresó en los últimos {idleDays} días.
               </p>
             ) : (
               <>

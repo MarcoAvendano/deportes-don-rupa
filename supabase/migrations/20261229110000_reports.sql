@@ -138,8 +138,10 @@ begin
         select
           round(sum(private.without_vat(i.net_cents - i.refunded_cents, c.vat_bp))) as sales_cents,
           round(sum(private.without_vat((i.quantity - i.returned_quantity)::numeric * c.unit_cost_cents, c.vat_bp))) as cost_cents,
-          bool_and(c.unit_cost_cents > 0) as has_cost,
-          bool_or(c.unit_cost_cents > 0 and c.is_estimated) as is_estimated
+          -- Only what the customer kept matters.
+          coalesce(bool_and(c.unit_cost_cents > 0) filter (where i.returned_quantity < i.quantity), true) as has_cost,
+          coalesce(bool_or(c.unit_cost_cents > 0 and c.is_estimated)
+            filter (where i.returned_quantity < i.quantity), false) as is_estimated
         from public.sale_items i
         join private.report_costs c on c.sale_item_id = i.id
         where i.sale_id = s.id

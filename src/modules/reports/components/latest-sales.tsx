@@ -35,7 +35,7 @@ export function LatestSales({ sales }: { sales: LatestSale[] }) {
                 <TableHead>Número</TableHead>
                 <TableHead>Fecha</TableHead>
                 <TableHead>Cliente</TableHead>
-                <TableHead className="text-right">Cobrado</TableHead>
+                <TableHead className="text-right">Cobrado con IVA</TableHead>
                 <TableHead className="text-right">Ganancia</TableHead>
                 <TableHead className="text-right">Margen</TableHead>
               </TableRow>
@@ -55,7 +55,7 @@ export function LatestSales({ sales }: { sales: LatestSale[] }) {
                     {sale.customerName ?? FINAL_CONSUMER}
                   </TableCell>
                   <TableCell className="text-right tabular-nums max-sm:py-1 max-sm:text-left">
-                    <PhoneLabel>Cobrado</PhoneLabel>
+                    <PhoneLabel>Cobrado con IVA</PhoneLabel>
                     {formatCents(sale.chargedCents)}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums max-sm:py-1 max-sm:text-center">

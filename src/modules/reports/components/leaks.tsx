@@ -44,7 +44,7 @@ export function LeaksSection({ leaks }: { leaks: Leaks }) {
             <>
               <dl className="grid grid-cols-3 gap-2">
                 <Figure label="Reembolsado">{formatCents(leaks.refundCents)}</Figure>
-                <Figure label="Devoluciones">{leaks.refundCount}</Figure>
+                <Figure label="Operaciones">{leaks.refundCount}</Figure>
                 <Figure label="Ganancia devuelta">{formatCents(leaks.refundProfitCents)}</Figure>
               </dl>
               <p className="text-xs text-muted-foreground">

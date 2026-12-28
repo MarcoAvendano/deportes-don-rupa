@@ -12,10 +12,14 @@ type ChangeProps = {
   /** A cost going up is not good news, nor bad when sales go up too. */
   neutral?: boolean;
   versus: string;
+  /** Whether anything was sold or returned in the previous period. */
+  hasPrevious: boolean;
 };
 
-function Change({ value, unit, neutral, versus }: ChangeProps) {
-  if (value === null) return <p className="text-xs text-muted-foreground">Sin datos previos</p>;
+function Change({ value, unit, neutral, versus, hasPrevious }: ChangeProps) {
+  if (value === null) {
+    return <p className="text-xs text-muted-foreground">{hasPrevious ? "No se puede comparar" : "Sin datos previos"}</p>;
+  }
   const rounded = roundPct(value);
   const Icon = rounded > 0 ? ArrowUp : rounded < 0 ? ArrowDown : Minus;
   const tone =
@@ -63,6 +67,7 @@ function Alert({ children }: { children: ReactNode }) {
 export function Indicators({ overview, days }: { overview: Overview; days: number }) {
   const { current, previous } = overview;
   const versus = days === 1 ? "vs. el día anterior" : `vs. los ${days} días anteriores`;
+  const compared = { versus, hasPrevious: previous.salesCount > 0 || previous.salesCents !== 0 };
   const profit = current.salesCents - current.costCents;
   const margin = marginPct(current.salesCents, current.costCents);
 
@@ -74,23 +79,23 @@ export function Indicators({ overview, days }: { overview: Overview; days: numbe
           value={formatCents(current.salesCents)}
           hint={`Cobrado con IVA: ${formatCents(current.chargedCents)}`}
         >
-          <Change value={percentChange(current.salesCents, previous.salesCents)} unit="%" versus={versus} />
+          <Change value={percentChange(current.salesCents, previous.salesCents)} unit="%" {...compared} />
         </Indicator>
         <Indicator label="Costo de lo vendido" value={formatCents(current.costCents)}>
-          <Change value={percentChange(current.costCents, previous.costCents)} unit="%" versus={versus} neutral />
+          <Change value={percentChange(current.costCents, previous.costCents)} unit="%" {...compared} neutral />
         </Indicator>
         <Indicator label="Ganancia bruta" value={formatCents(profit)}>
           <Change
             value={percentChange(profit, previous.salesCents - previous.costCents)}
             unit="%"
-            versus={versus}
+            {...compared}
           />
         </Indicator>
         <Indicator label="Margen" value={formatPercent(margin)}>
           <Change
             value={pointChange(margin, marginPct(previous.salesCents, previous.costCents))}
             unit="pts"
-            versus={versus}
+            {...compared}
           />
         </Indicator>
         <Indicator
@@ -98,7 +103,7 @@ export function Indicators({ overview, days }: { overview: Overview; days: numbe
           value={formatCents(current.ticketCents)}
           hint={current.salesCount === 1 ? "1 venta" : `${current.salesCount} ventas`}
         >
-          <Change value={percentChange(current.ticketCents, previous.ticketCents)} unit="%" versus={versus} />
+          <Change value={percentChange(current.ticketCents, previous.ticketCents)} unit="%" {...compared} />
         </Indicator>
       </div>
       {current.uncostedSalesCents > 0 && (
@@ -113,8 +118,8 @@ export function Indicators({ overview, days }: { overview: Overview; days: numbe
       )}
       {current.estimatedSalesCents > 0 && (
         <Alert>
-          {formatCents(current.estimatedSalesCents)} usan un costo estimado: se toma el costo actual porque la venta no
-          guardó el suyo.
+          {formatCents(current.estimatedSalesCents)} usan un costo estimado: la venta no guardó el suyo y
+          se tomó uno posterior.
         </Alert>
       )}
     </div>
